@@ -1,0 +1,154 @@
+{
+  "entities": {
+    "userProfiles": {
+      "description": "User relocation profiles containing education, experience, funds and target countries",
+      "fields": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner" },
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "nationality": { "type": "string" },
+        "currentCountry": { "type": "string" },
+        "age": { "type": "number" },
+        "highestEducation": { "type": "string" },
+        "fieldOfStudy": { "type": "string" },
+        "yearsExperience": { "type": "number" },
+        "currentOccupation": { "type": "string" },
+        "nocIscoCode": { "type": "string" },
+        "languageProficiency": { "type": "object" },
+        "proofOfFundsLocal": { "type": "number" },
+        "localCurrency": { "type": "string" },
+        "proofOfFundsUSD": { "type": "number" },
+        "targetCountries": { "type": "array" },
+        "preferredStream": { "type": "string" },
+        "familyMembersCount": { "type": "number" },
+        "hasJobOffer": { "type": "boolean" },
+        "updatedAt": { "type": "string" }
+      }
+    },
+    "documents": {
+      "description": "User uploaded immigration and PoF documents with OCR metadata",
+      "fields": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of owner" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "fileUrl": { "type": "string" },
+        "fileName": { "type": "string" },
+        "fileSize": { "type": "string" },
+        "uploadDate": { "type": "string" },
+        "status": { "type": "string" },
+        "verificationScore": { "type": "number" },
+        "ocrExtractedData": { "type": "object" },
+        "validationNotes": { "type": "array" }
+      }
+    },
+    "escrowContracts": {
+      "description": "Escrow agreements between clients and licensed immigration consultants",
+      "fields": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of client" },
+        "expertId": { "type": "string" },
+        "expertName": { "type": "string" },
+        "expertTitle": { "type": "string" },
+        "clientName": { "type": "string" },
+        "serviceTitle": { "type": "string" },
+        "totalAmountUSD": { "type": "number" },
+        "fundedAmountUSD": { "type": "number" },
+        "releasedAmountUSD": { "type": "number" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "milestones": { "type": "array" }
+      }
+    },
+    "settlementChecklists": {
+      "description": "User post-arrival settlement task completions and custom checklist state",
+      "fields": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of user" },
+        "completedItems": { "type": "object" },
+        "targetCountry": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      }
+    },
+    "expatBuddyRequests": {
+      "description": "Peer mentorship and intro requests dispatched to expat buddies",
+      "fields": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of user" },
+        "userEmail": { "type": "string" },
+        "buddyId": { "type": "string" },
+        "buddyName": { "type": "string" },
+        "targetCity": { "type": "string" },
+        "introMessage": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string" }
+      }
+    },
+    "attorneyApplications": {
+      "description": "Onboarding applications and verified profiles for legal professionals and bar-licensed attorneys",
+      "fields": {
+        "id": { "type": "string" },
+        "userId": { "type": "string", "description": "Firebase Auth UID of applicant" },
+        "fullName": { "type": "string" },
+        "lawFirm": { "type": "string" },
+        "email": { "type": "string" },
+        "countryFocus": { "type": "array" },
+        "barAssociation": { "type": "string" },
+        "licenseNumber": { "type": "string" },
+        "insuranceProvider": { "type": "string" },
+        "insurancePolicyNumber": { "type": "string" },
+        "insuranceCoverageUSD": { "type": "number" },
+        "insuranceDocFileName": { "type": "string" },
+        "stripeConnectStatus": { "type": "string" },
+        "bankPayoutDetails": { "type": "object" },
+        "serviceTiers": { "type": "array" },
+        "status": { "type": "string" },
+        "submittedAt": { "type": "string" },
+        "approvedAt": { "type": "string" }
+      }
+    },
+    "universityApplications": {
+      "description": "Onboarding applications and verified institutional profiles for accredited universities and colleges",
+      "fields": {
+        "id": { "type": "string" },
+        "userId": { "type": "string", "description": "Firebase Auth UID of applicant" },
+        "institutionName": { "type": "string" },
+        "country": { "type": "string" },
+        "countryName": { "type": "string" },
+        "city": { "type": "string" },
+        "contactEmail": { "type": "string" },
+        "representativeName": { "type": "string" },
+        "accreditationBody": { "type": "string" },
+        "licenseOrDliNumber": { "type": "string" },
+        "globalRankEstimated": { "type": "number" },
+        "postStudyWorkPermitYears": { "type": "number" },
+        "tuitionFeeRangeUSD": { "type": "string" },
+        "acceptanceRate": { "type": "string" },
+        "featuredDegreePrograms": { "type": "array" },
+        "intakeMonths": { "type": "array" },
+        "status": { "type": "string" },
+        "submittedAt": { "type": "string" },
+        "approvedAt": { "type": "string" }
+      }
+    },
+    "employerApplications": {
+      "description": "Onboarding applications and verified sponsorship profiles for hiring employers",
+      "fields": {
+        "id": { "type": "string" },
+        "userId": { "type": "string", "description": "Firebase Auth UID of employer" },
+        "companyName": { "type": "string" },
+        "country": { "type": "string" },
+        "industry": { "type": "string" },
+        "location": { "type": "string" },
+        "contactEmail": { "type": "string" },
+        "representativeName": { "type": "string" },
+        "registrationNumber": { "type": "string" },
+        "sponsorLicenseNumber": { "type": "string" },
+        "sponsorshipTypes": { "type": "array" },
+        "activeVisaRolesCount": { "type": "number" },
+        "featuredJobTitle": { "type": "string" },
+        "featuredJobSalaryUSD": { "type": "string" },
+        "eorPartner": { "type": "string" },
+        "status": { "type": "string" },
+        "submittedAt": { "type": "string" },
+        "approvedAt": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Reloka Platform Engine",
+  "description": "AI-native global migration, mobility, and placement platform with automated visa pathway evaluation, document verification, accredited directory, escrow marketplace, and AI concierge.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
