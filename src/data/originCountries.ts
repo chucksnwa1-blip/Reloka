@@ -1,27 +1,29 @@
 /**
- * Reloka Global Mobility - Origin Countries & Currency Matrix
- * Defines high-mobility talent origin hubs across Africa, Asia, Latin America, and Global.
+ * Reloka Origin Countries & Approximate Currency Matrix
+ * Exchange rate reference date: 2026-12-07
  */
 
 import { TargetCountry } from '../types';
 
-export type OriginCountryCode = 
-  | 'IND' // India
-  | 'PAK' // Pakistan
-  | 'NGA' // Nigeria
-  | 'IDN' // Indonesia
-  | 'PHL' // Philippines
-  | 'KEN' // Kenya
-  | 'GHA' // Ghana
-  | 'EGY' // Egypt
-  | 'VNM' // Vietnam
-  | 'ZAF' // South Africa
-  | 'BGD' // Bangladesh
-  | 'BRA' // Brazil
-  | 'USA' // United States / Global
-  | 'GBR' // United Kingdom
-  | 'CAN' // Canada
-  | 'EUR'; // European Union
+export const FX_RATE_AS_OF_DATE = '2026-12-07';
+
+export type OriginCountryCode =
+  | 'IND'
+  | 'PAK'
+  | 'NGA'
+  | 'IDN'
+  | 'PHL'
+  | 'KEN'
+  | 'GHA'
+  | 'EGY'
+  | 'VNM'
+  | 'ZAF'
+  | 'BGD'
+  | 'BRA'
+  | 'USA'
+  | 'GBR'
+  | 'CAN'
+  | 'EUR';
 
 export interface OriginCountry {
   code: OriginCountryCode;
@@ -29,12 +31,21 @@ export interface OriginCountry {
   name: string;
   demonym: string;
   flagEmoji: string;
-  region: 'South Asia' | 'West Africa' | 'East Africa' | 'Southeast Asia' | 'North Africa' | 'Southern Africa' | 'Latin America' | 'North America' | 'Europe';
+  region:
+    | 'South Asia'
+    | 'West Africa'
+    | 'East Africa'
+    | 'Southeast Asia'
+    | 'North Africa'
+    | 'Southern Africa'
+    | 'Latin America'
+    | 'North America'
+    | 'Europe';
   currency: string;
   currencySymbol: string;
   currencyName: string;
-  rateToUSD: number; // 1 local currency = X USD
-  rateFromUSD: number; // 1 USD = X local currency
+  rateToUSD: number;
+  rateFromUSD: number;
   defaultCandidateName: string;
   defaultPoFLocal: number;
   defaultPoFUSD: number;
@@ -58,12 +69,12 @@ export const ORIGIN_COUNTRIES: OriginCountry[] = [
     rateToUSD: 0.012,
     rateFromUSD: 83.33,
     defaultCandidateName: 'Aarav Sharma',
-    defaultPoFLocal: 1850000, // ₹1,850,000 INR (~$22,200 USD)
+    defaultPoFLocal: 1850000,
     defaultPoFUSD: 22200,
     topMobilityDestinations: ['CAN', 'GBR', 'DEU', 'USA', 'AUS', 'LUX'],
     topDomesticBanks: ['State Bank of India (SBI)', 'HDFC Bank', 'ICICI Bank', 'Axis Bank', 'Kotak Mahindra'],
-    recognizedEcaBodies: ['WES (World Education Services)', 'Anabin (H+ Database)', 'ECCTIS / UK ENIC', 'IQAS', 'ICAS'],
-    regionalNotes: 'High demand for STEM / Software (NOC 21231), UK Skilled Worker, Germany Chancenkarte & Blue Card, and Canada Express Entry.'
+    recognizedEcaBodies: ['WES (World Education Services)', 'ZAB / Anabin (Germany)', 'Ecctis (UK)', 'IQAS', 'ICAS'],
+    regionalNotes: 'Popular routes include Canada Express Entry, Germany Opportunity Card, and UK or EU work permits.'
   },
   {
     code: 'PAK',
@@ -78,12 +89,12 @@ export const ORIGIN_COUNTRIES: OriginCountry[] = [
     rateToUSD: 0.0036,
     rateFromUSD: 278.0,
     defaultCandidateName: 'Zainab Malik',
-    defaultPoFLocal: 5800000, // ₨5,800,000 PKR (~$20,880 USD)
+    defaultPoFLocal: 5800000,
     defaultPoFUSD: 20880,
     topMobilityDestinations: ['GBR', 'DEU', 'CAN', 'AUS', 'LUX'],
     topDomesticBanks: ['Habib Bank Limited (HBL)', 'Meezan Bank', 'United Bank Limited (UBL)', 'MCB Bank', 'Bank Alfalah'],
-    recognizedEcaBodies: ['Higher Education Commission (HEC Attestation)', 'WES', 'ZAB (Germany KMK)', 'ECCTIS (UK)'],
-    regionalNotes: 'Popular streams include UK Tier 2 Skilled Worker, Germany Chancenkarte Job Seeker, and Canada FSWP.'
+    recognizedEcaBodies: ['HEC Attestation', 'WES', 'ZAB (Germany)', 'Ecctis (UK)'],
+    regionalNotes: 'Popular routes include UK Skilled Worker, Germany Opportunity Card, and Canada Express Entry.'
   },
   {
     code: 'NGA',
@@ -96,14 +107,14 @@ export const ORIGIN_COUNTRIES: OriginCountry[] = [
     currencySymbol: '₦',
     currencyName: 'Nigerian Naira',
     rateToUSD: 0.00067,
-    rateFromUSD: 1492.5,
+    rateFromUSD: 1493.0,
     defaultCandidateName: 'Amina Abubakar',
-    defaultPoFLocal: 35000000, // ₦35,000,000 NGN (~$23,450 USD)
-    defaultPoFUSD: 23450,
-    topMobilityDestinations: ['CAN', 'GBR', 'LUX', 'DEU', 'PRT', 'USA'],
-    topDomesticBanks: ['Zenith Bank', 'Access Bank', 'GTBank (Guaranty Trust)', 'First Bank of Nigeria', 'UBA'],
-    recognizedEcaBodies: ['WES (Direct Transcripts)', 'ICAS', 'IQAS', 'ECCTIS UK', 'Anabin Germany'],
-    regionalNotes: 'Central Bank of Nigeria (CBN) Form A / FX documentation verification support and IELTS CLB 9+ target profiles.'
+    defaultPoFLocal: 35000000,
+    defaultPoFUSD: 23443,
+    topMobilityDestinations: ['CAN', 'DEU', 'GBR', 'LUX', 'NLD', 'IRL'],
+    topDomesticBanks: ['Zenith Bank', 'Access Bank', 'GTBank', 'First Bank of Nigeria', 'UBA'],
+    recognizedEcaBodies: ['WES', 'ICAS', 'IQAS', 'Ecctis (UK)', 'ZAB / Anabin (Germany)'],
+    regionalNotes: 'Many applicants target Canada Express Entry, Germany Opportunity Card, or UK and EU work permits.'
   },
   {
     code: 'IDN',
@@ -118,12 +129,12 @@ export const ORIGIN_COUNTRIES: OriginCountry[] = [
     rateToUSD: 0.000064,
     rateFromUSD: 15625.0,
     defaultCandidateName: 'Budi Santoso',
-    defaultPoFLocal: 340000000, // Rp 340,000,000 IDR (~$21,760 USD)
+    defaultPoFLocal: 340000000,
     defaultPoFUSD: 21760,
     topMobilityDestinations: ['AUS', 'DEU', 'CAN', 'GBR', 'PRT'],
     topDomesticBanks: ['Bank Central Asia (BCA)', 'Bank Mandiri', 'Bank Rakyat Indonesia (BRI)', 'BNI'],
-    recognizedEcaBodies: ['Kemendikbudristek Degree Validation', 'VETASSESS (Australia)', 'Anabin', 'WES'],
-    regionalNotes: 'Strong migration pathways to Australia (Subclass 189/190/482), German Chancenkarte, and EU remote digital nomad permits.'
+    recognizedEcaBodies: ['VETASSESS (Australia)', 'ZAB / Anabin (Germany)', 'WES'],
+    regionalNotes: 'Common routes include Australia Skilled Independent (189), Germany Opportunity Card, and Portugal D8.'
   },
   {
     code: 'PHL',
@@ -138,12 +149,12 @@ export const ORIGIN_COUNTRIES: OriginCountry[] = [
     rateToUSD: 0.018,
     rateFromUSD: 55.55,
     defaultCandidateName: 'Maria Santos',
-    defaultPoFLocal: 1200000, // ₱1,200,000 PHP (~$21,600 USD)
+    defaultPoFLocal: 1200000,
     defaultPoFUSD: 21600,
     topMobilityDestinations: ['CAN', 'USA', 'GBR', 'AUS', 'DEU'],
-    topDomesticBanks: ['BDO Unibank', 'Bank of the Philippine Islands (BPI)', 'Metrobank', 'Land Bank of the Philippines'],
-    recognizedEcaBodies: ['CHED (Commission on Higher Education)', 'PRC License Verification', 'WES', 'CGFNS (Healthcare)'],
-    regionalNotes: 'Direct pathways for IT professionals, engineering, healthcare specialists to Canada, USA, and UK NHS/Home Office.'
+    topDomesticBanks: ['BDO Unibank', 'Bank of the Philippine Islands (BPI)', 'Metrobank', 'Land Bank'],
+    recognizedEcaBodies: ['CHED Verification', 'WES', 'CGFNS (Healthcare)'],
+    regionalNotes: 'Strong interest in Canada, US, UK, and Australia skilled work and residency visas.'
   },
   {
     code: 'KEN',
@@ -158,12 +169,12 @@ export const ORIGIN_COUNTRIES: OriginCountry[] = [
     rateToUSD: 0.0077,
     rateFromUSD: 129.87,
     defaultCandidateName: 'Mwangi Kamau',
-    defaultPoFLocal: 2850000, // KSh 2,850,000 KES (~$21,945 USD)
+    defaultPoFLocal: 2850000,
     defaultPoFUSD: 21945,
     topMobilityDestinations: ['GBR', 'CAN', 'DEU', 'USA', 'AUS'],
     topDomesticBanks: ['KCB Bank Kenya', 'Equity Bank', 'Co-operative Bank of Kenya', 'Standard Chartered Kenya'],
-    recognizedEcaBodies: ['Commission for University Education (CUE)', 'KNQA', 'WES', 'ECCTIS UK'],
-    regionalNotes: 'Silicon Savannah tech talent migration to UK Skilled Worker, Germany Opportunity Card, and Canada Express Entry.'
+    recognizedEcaBodies: ['CUE', 'WES', 'Ecctis (UK)'],
+    regionalNotes: 'Popular destinations include UK, Canada, Germany, and the US.'
   },
   {
     code: 'GHA',
@@ -178,12 +189,12 @@ export const ORIGIN_COUNTRIES: OriginCountry[] = [
     rateToUSD: 0.066,
     rateFromUSD: 15.15,
     defaultCandidateName: 'Kwame Mensah',
-    defaultPoFLocal: 330000, // GH₵ 330,000 GHS (~$21,780 USD)
+    defaultPoFLocal: 330000,
     defaultPoFUSD: 21780,
     topMobilityDestinations: ['GBR', 'CAN', 'DEU', 'USA', 'LUX'],
     topDomesticBanks: ['Ecobank Ghana', 'GCB Bank', 'Absa Bank Ghana', 'Stanbic Bank Ghana', 'Zenith Bank Ghana'],
-    recognizedEcaBodies: ['Ghana Tertiary Education Commission (GTEC)', 'WES', 'ECCTIS UK', 'Anabin'],
-    regionalNotes: 'Strong transition rates into Canadian study permits (SDS/Direct), UK graduate visas, and EU Blue Card routes.'
+    recognizedEcaBodies: ['GTEC', 'WES', 'Ecctis (UK)', 'ZAB / Anabin (Germany)'],
+    regionalNotes: 'Common paths include UK Skilled Worker, Canada Express Entry, and EU Blue Card routes.'
   },
   {
     code: 'EGY',
@@ -198,12 +209,12 @@ export const ORIGIN_COUNTRIES: OriginCountry[] = [
     rateToUSD: 0.021,
     rateFromUSD: 47.62,
     defaultCandidateName: 'Youssef Mansour',
-    defaultPoFLocal: 1050000, // E£ 1,050,000 EGP (~$22,050 USD)
+    defaultPoFLocal: 1050000,
     defaultPoFUSD: 22050,
-    topMobilityDestinations: ['DEU', 'CAN', 'GBR', 'PRT', 'AUS'],
-    topDomesticBanks: ['National Bank of Egypt (NBE)', 'Banque Misr', 'Commercial International Bank (CIB)', 'QNB Alahli'],
-    recognizedEcaBodies: ['Supreme Council of Universities (SCU)', 'ZAB Germany', 'WES', 'Anabin'],
-    regionalNotes: 'High mobility in engineering & medicine towards Germany EU Blue Card, Chancenkarte, and Gulf/European corridors.'
+    topMobilityDestinations: ['DEU', 'CAN', 'GBR', 'PRT', 'ARE'],
+    topDomesticBanks: ['National Bank of Egypt (NBE)', 'Banque Misr', 'CIB', 'QNB Alahli'],
+    recognizedEcaBodies: ['Supreme Council of Universities (SCU)', 'ZAB (Germany)', 'WES'],
+    regionalNotes: 'Strong interest in Germany Opportunity Card, UAE visas, and Canada Express Entry.'
   },
   {
     code: 'VNM',
@@ -218,12 +229,12 @@ export const ORIGIN_COUNTRIES: OriginCountry[] = [
     rateToUSD: 0.000041,
     rateFromUSD: 24390.0,
     defaultCandidateName: 'Nguyen Minh Tu',
-    defaultPoFLocal: 530000000, // ₫530,000,000 VND (~$21,730 USD)
+    defaultPoFLocal: 530000000,
     defaultPoFUSD: 21730,
     topMobilityDestinations: ['AUS', 'CAN', 'DEU', 'USA', 'GBR'],
     topDomesticBanks: ['Vietcombank', 'Techcombank', 'BIDV', 'VietinBank', 'MB Bank'],
-    recognizedEcaBodies: ['Ministry of Education and Training (MOET / VN-NARIC)', 'VETASSESS', 'WES', 'Anabin'],
-    regionalNotes: 'Rapidly growing STEM migration to Australia Skilled Independent, Canada PNP, and European tech hubs.'
+    recognizedEcaBodies: ['MOET / VN-NARIC', 'VETASSESS', 'WES', 'ZAB'],
+    regionalNotes: 'Common routes include Australia Subclass 189, Canada Express Entry, and Germany.'
   },
   {
     code: 'ZAF',
@@ -238,12 +249,12 @@ export const ORIGIN_COUNTRIES: OriginCountry[] = [
     rateToUSD: 0.055,
     rateFromUSD: 18.18,
     defaultCandidateName: 'Thabo Mokoena',
-    defaultPoFLocal: 390000, // R 390,000 ZAR (~$21,450 USD)
+    defaultPoFLocal: 390000,
     defaultPoFUSD: 21450,
-    topMobilityDestinations: ['GBR', 'AUS', 'CAN', 'PRT', 'USA'],
-    topDomesticBanks: ['Standard Bank', 'First National Bank (FNB)', 'ABSA Bank', 'Nedbank', 'Capitec'],
-    recognizedEcaBodies: ['SAQA (South African Qualifications Authority)', 'ECCTIS UK', 'WES', 'Engineers Australia'],
-    regionalNotes: 'High eligibility for UK Ancestry visa, UK Skilled Worker, Australia PR, and Portugal Golden/Nomad routes.'
+    topMobilityDestinations: ['GBR', 'AUS', 'CAN', 'PRT', 'NLD'],
+    topDomesticBanks: ['Standard Bank', 'FNB', 'ABSA Bank', 'Nedbank', 'Capitec'],
+    recognizedEcaBodies: ['SAQA', 'Ecctis (UK)', 'WES', 'Engineers Australia'],
+    regionalNotes: 'Common options include UK Skilled Worker, Australia Subclass 189, and Portugal D8.'
   },
   {
     code: 'BGD',
@@ -258,12 +269,12 @@ export const ORIGIN_COUNTRIES: OriginCountry[] = [
     rateToUSD: 0.0085,
     rateFromUSD: 117.65,
     defaultCandidateName: 'Tanvir Hasan',
-    defaultPoFLocal: 2550000, // ৳2,550,000 BDT (~$21,675 USD)
+    defaultPoFLocal: 2550000,
     defaultPoFUSD: 21675,
     topMobilityDestinations: ['CAN', 'GBR', 'DEU', 'AUS', 'USA'],
-    topDomesticBanks: ['BRAC Bank', 'Dutch-Bangla Bank', 'Islami Bank Bangladesh', 'City Bank', 'Eastern Bank Limited'],
-    recognizedEcaBodies: ['University Grants Commission (UGC Bangladesh)', 'WES', 'ECCTIS UK', 'Anabin'],
-    regionalNotes: 'Strong focus on higher education PSWP streams, Canada Express Entry (SDS), and Germany Student/Job Seeker.'
+    topDomesticBanks: ['BRAC Bank', 'Dutch-Bangla Bank', 'Islami Bank Bangladesh', 'City Bank'],
+    recognizedEcaBodies: ['UGC Bangladesh', 'WES', 'Ecctis (UK)', 'ZAB'],
+    regionalNotes: 'Strong interest in Canada Express Entry, Germany Opportunity Card, and Australia.'
   },
   {
     code: 'BRA',
@@ -278,12 +289,12 @@ export const ORIGIN_COUNTRIES: OriginCountry[] = [
     rateToUSD: 0.18,
     rateFromUSD: 5.55,
     defaultCandidateName: 'Lucas Silva',
-    defaultPoFLocal: 120000, // R$ 120,000 BRL (~$21,600 USD)
+    defaultPoFLocal: 120000,
     defaultPoFUSD: 21600,
-    topMobilityDestinations: ['PRT', 'DEU', 'CAN', 'USA', 'LUX'],
+    topMobilityDestinations: ['PRT', 'DEU', 'CAN', 'USA', 'IRL'],
     topDomesticBanks: ['Itaú Unibanco', 'Banco do Brasil', 'Bradesco', 'Santander Brasil', 'Nubank'],
-    recognizedEcaBodies: ['MEC (Ministério da Educação)', 'DGES (Portugal Equivalence)', 'WES', 'Anabin'],
-    regionalNotes: 'Fast-track CPLP and D8 Nomad residency for Portugal, EU Blue Card in Germany, and Canada Express Entry.'
+    recognizedEcaBodies: ['MEC', 'DGES (Portugal)', 'WES', 'ZAB'],
+    regionalNotes: 'Popular destinations include Portugal D8, Ireland, Germany, and Canada.'
   },
   {
     code: 'USA',
@@ -302,8 +313,8 @@ export const ORIGIN_COUNTRIES: OriginCountry[] = [
     defaultPoFUSD: 22000,
     topMobilityDestinations: ['CAN', 'GBR', 'DEU', 'LUX', 'PRT', 'AUS'],
     topDomesticBanks: ['JPMorgan Chase', 'Bank of America', 'Wells Fargo', 'Citibank'],
-    recognizedEcaBodies: ['NACES (National Association of Credential Evaluation Services)', 'WES'],
-    regionalNotes: 'Direct liquidity benchmarks in USD for cross-border digital nomads and corporate assignees.'
+    recognizedEcaBodies: ['NACES Members', 'WES'],
+    regionalNotes: 'Used as a baseline currency for international applicants.'
   }
 ];
 
@@ -315,72 +326,64 @@ export const ORIGIN_MAP: Record<string, OriginCountry> = ORIGIN_COUNTRIES.reduce
   return acc;
 }, {} as Record<string, OriginCountry>);
 
-/**
- * Retrieve origin country metadata safely by code, iso2, or currency
- */
 export function getOriginCountry(identifier?: string): OriginCountry {
-  if (!identifier) return ORIGIN_MAP['IND'] || ORIGIN_COUNTRIES[0];
+  if (!identifier) return ORIGIN_MAP['NGA'] || ORIGIN_COUNTRIES[0];
   const cleaned = identifier.trim();
   const direct = ORIGIN_MAP[cleaned] || ORIGIN_MAP[cleaned.toUpperCase()] || ORIGIN_MAP[cleaned.toLowerCase()];
   if (direct) return direct;
 
-  // Partial search
-  const found = ORIGIN_COUNTRIES.find(c => 
-    c.code.toLowerCase() === cleaned.toLowerCase() ||
-    c.iso2.toLowerCase() === cleaned.toLowerCase() ||
-    c.currency.toLowerCase() === cleaned.toLowerCase() ||
-    c.name.toLowerCase().includes(cleaned.toLowerCase())
+  const found = ORIGIN_COUNTRIES.find(
+    (c) =>
+      c.code.toLowerCase() === cleaned.toLowerCase() ||
+      c.iso2.toLowerCase() === cleaned.toLowerCase() ||
+      c.currency.toLowerCase() === cleaned.toLowerCase() ||
+      c.name.toLowerCase().includes(cleaned.toLowerCase())
   );
 
-  return found || ORIGIN_MAP['IND'] || ORIGIN_COUNTRIES[0];
+  return found || ORIGIN_MAP['NGA'] || ORIGIN_COUNTRIES[0];
 }
 
-/**
- * Converts local currency amount to USD
- */
 export function convertLocalToUSD(amount: number, currencyOrCode: string): number {
   const origin = getOriginCountry(currencyOrCode);
   return Math.round(amount * origin.rateToUSD);
 }
 
-/**
- * Converts USD amount to local currency
- */
 export function convertUSDToLocal(usdAmount: number, currencyOrCode: string): number {
   const origin = getOriginCountry(currencyOrCode);
   return Math.round(usdAmount * origin.rateFromUSD);
 }
 
-/**
- * Formats a local amount with its native currency symbol
- */
 export function formatLocalCurrency(amount: number, currencyOrCode: string): string {
   const origin = getOriginCountry(currencyOrCode);
-  return `${origin.currencySymbol} ${amount.toLocaleString()} ${origin.currency}`;
+  return `${origin.currencySymbol}${amount.toLocaleString()} ${origin.currency}`;
 }
 
 /**
- * Detects origin country from window.location URL query parameters
- * Supports ?origin=IND, ?country=PAK, ?origin=in, ?currency=INR, ?nat=NGN, etc.
+ * Helper to format an approximate Nigerian Naira amount alongside official currency.
  */
+export function formatApproxNGNFromUSD(usdAmount: number): string {
+  const ngn = Math.round(usdAmount * 1493);
+  return `approximate ₦${ngn.toLocaleString()} NGN (1 USD ≈ ₦1,493 as of ${FX_RATE_AS_OF_DATE})`;
+}
+
 export function detectOriginFromUrl(): OriginCountry | null {
   if (typeof window === 'undefined') return null;
   try {
     const urlParams = new URLSearchParams(window.location.search);
-    const candidate = 
-      urlParams.get('origin') || 
-      urlParams.get('country') || 
-      urlParams.get('src') || 
-      urlParams.get('nat') || 
-      urlParams.get('nationality') || 
+    const candidate =
+      urlParams.get('origin') ||
+      urlParams.get('country') ||
+      urlParams.get('src') ||
+      urlParams.get('nat') ||
+      urlParams.get('nationality') ||
       urlParams.get('currency');
 
     if (candidate) {
       const match = getOriginCountry(candidate);
       if (match) return match;
     }
-  } catch (e) {
-    console.warn('URL origin param parsing info:', e);
+  } catch {
+    // ignore URL parse issues
   }
   return null;
 }

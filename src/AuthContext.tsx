@@ -36,13 +36,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => unsubscribe();
   }, []);
 
+  const formatAuthError = (err: any): string => {
+    const code = err?.code || '';
+    const msg = err?.message || '';
+    if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
+      const currentHost = typeof window !== 'undefined' ? window.location.hostname : 'your domain';
+      return `Firebase Domain Unauthorized: Host "${currentHost}" is not listed in Firebase Console > Authentication > Settings > Authorized domains.`;
+    }
+    if (code === 'auth/popup-closed-by-user') {
+      return 'Sign-in popup was closed before completing. Please try again.';
+    }
+    if (code === 'auth/email-already-in-use') {
+      return 'This email address is already registered. Please sign in instead.';
+    }
+    if (code === 'auth/wrong-password' || code === 'auth/user-not-found' || code === 'auth/invalid-credential') {
+      return 'Invalid email or password. Please check your credentials.';
+    }
+    if (code === 'auth/weak-password') {
+      return 'Password should be at least 6 characters long.';
+    }
+    if (code === 'auth/invalid-email') {
+      return 'Please enter a valid email address.';
+    }
+    return msg || 'Authentication failed. Please try again.';
+  };
+
   const signInWithGoogle = async () => {
     try {
       setAuthError(null);
       await signInWithPopup(auth, googleProvider);
     } catch (err: any) {
       console.error('Google Sign-in Error:', err);
-      setAuthError(err.message || 'Google sign-in failed. Please try again.');
+      const friendlyMsg = formatAuthError(err);
+      setAuthError(friendlyMsg);
       throw err;
     }
   };
@@ -53,7 +79,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await signInWithEmailAndPassword(auth, email, pass);
     } catch (err: any) {
       console.error('Email Sign-in Error:', err);
-      setAuthError(err.message || 'Invalid email or password.');
+      const friendlyMsg = formatAuthError(err);
+      setAuthError(friendlyMsg);
       throw err;
     }
   };
@@ -67,7 +94,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     } catch (err: any) {
       console.error('Email Sign-up Error:', err);
-      setAuthError(err.message || 'Sign up failed.');
+      const friendlyMsg = formatAuthError(err);
+      setAuthError(friendlyMsg);
       throw err;
     }
   };

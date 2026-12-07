@@ -1,30 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Play, 
+import {
+  Play,
   Pause,
-  CheckCircle2, 
-  Clock, 
-  BookOpen, 
-  FileText, 
-  Award, 
-  HelpCircle, 
-  Sparkles, 
-  Download, 
-  Share2, 
-  Check, 
-  ChevronRight, 
-  Tv, 
-  ShieldCheck, 
-  Globe, 
-  Bot, 
-  GraduationCap, 
-  ExternalLink,
-  RotateCcw,
+  CheckCircle2,
+  Clock,
+  BookOpen,
+  FileText,
+  HelpCircle,
+  Download,
+  Check,
+  ChevronRight,
   Volume2,
   VolumeX,
   Mic,
-  Radio
+  AlertTriangle
 } from 'lucide-react';
+import { STANDARD_DISCLAIMER } from '../utils/immigrationRulesEngine';
 
 export interface TutorialGuide {
   id: string;
@@ -53,399 +44,315 @@ export interface TutorialGuide {
   downloadableResources: {
     name: string;
     type: string;
-    size: string;
+    content: string;
   }[];
 }
 
 const TUTORIAL_DATA: TutorialGuide[] = [
   {
     id: 'express-entry-crs',
-    title: 'Express Entry & CRS Score Optimization Blueprint',
-    category: 'Points Calculator & Immigration Stream',
+    title: 'Canada Express Entry: 67 Points & CRS Score Explained',
+    category: 'Points & Savings Guide',
     country: 'Canada',
     flag: '🇨🇦',
-    duration: '12 min video • Interactive Guide',
+    duration: '12 min guide',
     level: 'Intermediate',
     thumbnailUrl: 'https://images.unsplash.com/photo-1517935703635-27c7078861d6?w=800&auto=format&fit=crop&q=80',
-    description: 'Master Canada IRCC Express Entry Federal Skilled Worker (FSW) points calculation. Learn how to maximize your Comprehensive Ranking System (CRS) score via IELTS CLB 9 thresholds, ECA credential evaluation, NOC 2021 job mapping, and Provincial Nominee Program (PNP) 600-point boosts.',
-    narrationScript: 'Welcome to the Canada Express Entry and Comprehensive Ranking System blueprint. In this tutorial, we analyze how achieving IELTS CLB 9 unlocks up to 64 skill transferability points, how to choose between WES and ICES for fast ECA evaluations, and how category-based STEM draws or a PNP nomination can guarantee your Invitation to Apply.',
+    description:
+      'Learn the difference between the two Canada Express Entry scores: first passing the 67/100 Federal Skilled Worker grid, and then getting ranked in the Express Entry pool out of 1,200 CRS points. Also check the $15,263 CAD money requirement.',
+    narrationScript:
+      'To use Canada Express Entry as a Federal Skilled Worker, you first need at least 67 out of 100 points on the selection grid, at least 1 year of skilled work experience, CLB 7 language scores, and $15,263 Canadian dollars in savings for one person. After entering the pool, your separate CRS score out of 1,200 decides whether you receive an invitation.',
     keyTakeaways: [
-      'Understanding CLB 9 (IELTS Listening 8.0, R/W/S 7.0) 64-point bonus threshold',
-      'WES vs ICES vs CES credential evaluation for dual degrees & Master\'s degrees',
-      'How Category-Based Selection targets Healthcare, STEM, Trades, and French proficiency',
-      'Provincial Nominee Program (PNP) nomination strategy for guaranteed ITAs'
+      'Two separate scores: 67/100 to qualify, then CRS out of 1,200 to get invited',
+      '1-person savings minimum is $15,263 CAD (confirmed on canada.ca)',
+      'Higher IELTS/TEF scores (CLB 9+) add major bonus points in CRS',
+      'Canada Student Direct Stream (SDS) has closed and is no longer offered'
     ],
     chapters: [
-      { 
-        time: '0:00', 
-        title: 'Introduction to Express Entry Streams (FSW, CEC, FST)', 
-        summary: 'Overview of the three federal economic immigration streams under IRCC.',
-        scriptSnippet: 'Express Entry manages three federal economic programs: Federal Skilled Worker, Canadian Experience Class, and Federal Skilled Trades. Your CRS score ranks you against other candidates in the pool.'
+      {
+        time: '0:00',
+        title: 'Step 1: Pass the 67/100 Federal Skilled Worker Grid',
+        summary: 'Why the 67-point pass mark comes before your CRS ranking score.',
+        scriptSnippet:
+          'First, check whether you score 67 out of 100 on the six selection factors: language, education, work experience, age, arranged job offer, and adaptability.'
       },
-      { 
-        time: '2:45', 
-        title: 'Language Proficiency: Breaking the CLB 9 Barrier', 
-        summary: 'How achieving CLB 9 adds up to 64 additional CRS points for skill transferability.',
-        scriptSnippet: 'Achieving CLB 9 requires Listening 8.0, Reading 7.0, Writing 7.0, and Speaking 7.0 on IELTS General. Reaching CLB 9 unlocks a massive 64 point bonus for skill transferability.'
+      {
+        time: '3:00',
+        title: 'Step 2: Understand Your CRS Score (Out of 1,200)',
+        summary: 'How age, Master’s degrees, and CLB 9 language scores raise your CRS rank.',
+        scriptSnippet:
+          'Your CRS score ranks you against everyone else in the Express Entry pool. Reaching CLB 9 in English or adding French scores boosts your points.'
       },
-      { 
-        time: '5:30', 
-        title: 'Education & ECA Credentials (WES vs ICES)', 
-        summary: 'Selecting the fastest credential evaluation body for foreign degrees.',
-        scriptSnippet: 'Educational Credential Assessment converts your foreign degrees to Canadian equivalents. WES and ICES evaluate degrees in 3 to 5 weeks for Express Entry.'
+      {
+        time: '6:00',
+        title: 'Step 3: Education Check (ECA) & Job Classification',
+        summary: 'Getting your foreign degree checked by an approved group like WES.',
+        scriptSnippet:
+          'Before you submit an Express Entry profile, an approved group such as WES must confirm what your degree equals in Canada.'
       },
-      { 
-        time: '8:15', 
-        title: 'NOC 2021 Mapping & TEER Categories', 
-        summary: 'Finding your exact TEER 0, 1, 2, or 3 occupational classification.',
-        scriptSnippet: 'Under NOC 2021, job duties are classified into TEER levels 0 through 5. Ensure your primary occupation matches TEER 0, 1, 2, or 3 for skilled work credit.'
-      },
-      { 
-        time: '10:30', 
-        title: 'Category-Based Selection & PNP 600-Point Boost', 
-        summary: 'Leveraging targeted STEM/Healthcare draws and OINP / AAIP nominations.',
-        scriptSnippet: 'IRCC now conducts category-based draws for Healthcare, STEM, Trades, and French speakers. Alternatively, a Provincial Nomination awards 600 bonus points.'
+      {
+        time: '9:00',
+        title: 'Step 4: Money You Need to Show ($15,263 CAD)',
+        summary: 'Showing clear bank savings for yourself and any family members.',
+        scriptSnippet:
+          'A single applicant needs at least $15,263 Canadian dollars in savings unless they hold a valid job offer and work permit.'
       }
     ],
     quizQuestions: [
       {
-        question: 'What IELTS General Training score minimum is required to achieve the critical CLB 9 threshold?',
-        options: [
-          'Reading 6.0, Writing 6.0, Speaking 6.0, Listening 6.0',
-          'Reading 7.0, Writing 7.0, Speaking 7.0, Listening 8.0',
-          'Reading 8.0, Writing 8.0, Speaking 8.0, Listening 8.0',
-          'Reading 6.5, Writing 6.5, Speaking 6.5, Listening 7.5'
-        ],
+        question: 'What is the minimum pass mark on the Canada Federal Skilled Worker (FSW) selection grid?',
+        options: ['50 out of 100', '67 out of 100', '450 out of 1,200', '700 out of 1,200'],
         correctIndex: 1,
-        explanation: 'CLB 9 requires Listening 8.0, Reading 7.0, Writing 7.0, and Speaking 7.0 on IELTS General Training.'
+        explanation: 'You must score at least 67 out of 100 points on the FSW selection grid first, separate from your CRS score out of 1,200.'
       },
       {
-        question: 'How many bonus CRS points does a Provincial Nomination (PNP) add to an Express Entry profile?',
-        options: ['100 points', '200 points', '600 points', '1000 points'],
+        question: 'How much money must 1 single person show for Canada Express Entry (FSW)?',
+        options: ['$5,000 CAD', '$10,000 CAD', '$15,263 CAD', '$30,000 CAD'],
         correctIndex: 2,
-        explanation: 'A provincial nomination awards 600 additional CRS points, virtually guaranteeing an Invitation to Apply (ITA).'
+        explanation: 'The IRCC (canada.ca) minimum for 1 person is $15,263 CAD.'
       }
     ],
     downloadableResources: [
-      { name: 'IRCC_CRS_Points_Calculation_Worksheet_2026.pdf', type: 'PDF Document', size: '1.4 MB' },
-      { name: 'NOC_2021_TEER_Code_Mapping_Guide.pdf', type: 'PDF Document', size: '890 KB' }
+      {
+        name: 'Canada_Express_Entry_Checklist.txt',
+        type: 'Plain Text Checklist',
+        content:
+          'CANADA EXPRESS ENTRY SIMPLE CHECKLIST\nSource: https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry.html\n\n1. Pass FSW 100-point grid: 67/100 minimum.\n2. Language test: At least CLB 7 in all 4 skills (IELTS 6.0 each).\n3. Education Credential Assessment (ECA), e.g., WES.\n4. Work history: At least 1 continuous year of skilled full-time work.\n5. Savings for 1 person: $15,263 CAD.\n6. Check your separate CRS score out of 1,200 for recent draw rounds.\n'
+      }
     ]
   },
   {
     id: 'germany-chancenkarte',
-    title: 'Germany Chancenkarte (Opportunity Card) & Blocked Account Setup',
-    category: 'Job Seeker & Blocked Account',
+    title: 'Germany Opportunity Card & Blocked Account (€13,092 EUR)',
+    category: 'Job Seeker Route',
     country: 'Germany',
     flag: '🇩🇪',
-    duration: '10 min video • Step-by-Step Walkthrough',
+    duration: '10 min guide',
     level: 'Beginner',
     thumbnailUrl: 'https://images.unsplash.com/photo-1599946347371-68eb71b16afc?w=800&auto=format&fit=crop&q=80',
-    description: 'A complete guide to Germany\'s new Chancenkarte (Opportunity Card) points system and Fintiba/Expatrio Sperrkonto (€11,904 EUR) setup. Learn how to secure a 1-year residence permit to search for qualified work in Germany.',
-    narrationScript: 'Welcome to the Germany Opportunity Card masterclass. Under the new Skilled Immigration Act, applicants score points for university degrees, German or English language skills, work experience, and age. You must also deposit 11,904 Euros in a statutory blocked account to receive your one year job search visa.',
+    description:
+      'A plain guide to Germany’s Opportunity Card (Chancenkarte), which lets skilled workers spend up to 1 year in Germany looking for a job. Covers the 6-point grid and the €13,092 EUR blocked bank account.',
+    narrationScript:
+      'Germany’s Opportunity Card lets skilled workers enter Germany for up to 12 months to look for work. You need a degree or 2-year trade certificate, English B2 or German A1, at least 6 points on the grid (or full German degree recognition), and €13,092 EUR in a blocked bank account, which equals €1,091 EUR per month.',
     keyTakeaways: [
-      'Scoring 6 points on Germany\'s Opportunity Card matrix (Degrees, Work, Age, Language)',
-      'Opening an official Sperrkonto (Blocked Account) with Fintiba or Expatrio',
-      'ZAB Statement of Comparability vs Anabin degree database verification',
-      'Converting Chancenkarte to an EU Blue Card or §18b Residence Permit upon job offer'
+      'No job offer needed before applying (1 year to look for work)',
+      'Need 6 out of 14 points (or full degree recognition in Germany)',
+      'Blocked account requirement is €13,092 EUR (€1,091/month)',
+      'Visa fee is €75 EUR at the German embassy'
     ],
     chapters: [
-      { 
-        time: '0:00', 
-        title: 'Chancenkarte Eligibility Overview & 6-Point Criteria', 
-        summary: 'Understanding the basic requirements and point accumulation system.',
-        scriptSnippet: 'The Opportunity Card allows non-EU candidates to enter Germany for up to 12 months to search for employment. Applicants need at least 6 points on the statutory evaluation grid.'
+      {
+        time: '0:00',
+        title: 'Who Can Apply for the Opportunity Card',
+        summary: 'Basic degree, training, and language requirements from make-it-in-germany.com.',
+        scriptSnippet:
+          'You need either a university degree or at least two years of vocational training recognized in your home country, plus German A1 or English B2.'
       },
-      { 
-        time: '2:15', 
-        title: 'Degree Recognition: Anabin & ZAB Comparability', 
-        summary: 'Checking H+ university status or submitting a ZAB equivalence application.',
-        scriptSnippet: 'Check your university on the Anabin database. If listed as H plus, your degree is fully recognized. Otherwise, apply for a ZAB Statement of Comparability.'
+      {
+        time: '3:00',
+        title: 'How the 6-Point Grid Works',
+        summary: 'Points for partial degree recognition, work years, age under 35, and language.',
+        scriptSnippet:
+          'If your degree is fully recognized in Germany, you qualify automatically. Otherwise, you need at least 6 points out of 14.'
       },
-      { 
-        time: '4:50', 
-        title: 'Opening a Sperrkonto (Blocked Account)', 
-        summary: 'Step-by-step deposit of the statutory €11,904 EUR (~€992/month).',
-        scriptSnippet: 'The German embassy requires proof of financial subsistence. Open a blocked account with Fintiba or Expatrio and deposit 11,904 Euros for monthly payouts of 992 Euros.'
-      },
-      { 
-        time: '7:20', 
-        title: 'Health Insurance Requirements (Feather / Mawista / TK)', 
-        summary: 'Selecting compliant incoming expat health insurance.',
-        scriptSnippet: 'Incoming expat health insurance from providers like Feather or Mawista is mandatory before your embassy visa interview.'
-      },
-      { 
-        time: '9:00', 
-        title: 'Embassy Visa Appointment & German Job Market Strategy', 
-        summary: 'Preparing the physical application binder for the German consulate.',
-        scriptSnippet: 'Organize your physical application folder with your Anabin printout, Sperrkonto certificate, CV in German tabular format, and motivation letter.'
+      {
+        time: '6:00',
+        title: 'Opening a Blocked Account (€13,092 EUR)',
+        summary: 'Why Germany requires €1,091 EUR per month locked for 12 months.',
+        scriptSnippet:
+          'Before your visa is stamped, you must place €13,092 Euros into an approved blocked account that pays out €1,091 Euros per month while you look for work.'
       }
     ],
     quizQuestions: [
       {
-        question: 'What is the required annual statutory blocked account deposit for Chancenkarte applicants in 2026?',
-        options: ['€8,500 EUR', '€10,200 EUR', '€11,904 EUR', '€15,000 EUR'],
+        question: 'How much money must be placed in a German blocked account for 12 months on the Opportunity Card?',
+        options: ['€8,500 EUR', '€10,200 EUR', '€13,092 EUR (€1,091/mo)', '€20,000 EUR'],
         correctIndex: 2,
-        explanation: 'The German Federal Ministry sets the blocked account minimum at €11,904 EUR (€992 per month).'
+        explanation: 'Germany requires €1,091 EUR per month for 12 months, which totals €13,092 EUR.'
       },
       {
-        question: 'How many points are required on the Chancenkarte matrix if your foreign degree is not fully equivalent automatically?',
+        question: 'How many points are required if your degree is not already fully recognized in Germany?',
         options: ['3 points', '6 points', '10 points', '12 points'],
         correctIndex: 1,
-        explanation: 'Applicants with partial recognition need at least 6 points calculated across qualification, experience, language, and age.'
+        explanation: 'You need at least 6 points out of 14 on the Opportunity Card grid.'
       }
     ],
     downloadableResources: [
-      { name: 'German_Chancenkarte_6Point_Calculator_2026.pdf', type: 'PDF Document', size: '1.1 MB' },
-      { name: 'Blocked_Account_StepByStep_Guide_Fintiba.pdf', type: 'PDF Document', size: '750 KB' }
+      {
+        name: 'Germany_Opportunity_Card_Checklist.txt',
+        type: 'Plain Text Checklist',
+        content:
+          'GERMANY OPPORTUNITY CARD CHECKLIST\nSource: https://www.make-it-in-germany.com/en/visa-residence/types/opportunity-card\n\n1. Degree or 2+ years vocational training.\n2. Language proof: English B2 or German A1.\n3. Score 6 out of 14 points (or get full German degree recognition on Anabin/ZAB).\n4. Blocked bank account (Sperrkonto): €13,092 EUR (€1,091 EUR/month).\n5. Health insurance & €75 EUR visa fee.\n'
+      }
     ]
   },
   {
     id: 'embassy-interview-proof-of-funds',
-    title: 'Embassy Consular Interview & Fraud-Proof Proof-of-Funds',
-    category: 'Consular Interview & Financial Verification',
-    country: 'Global / Multi-Country',
+    title: 'Visa Interview Tips & Bank Savings Rules',
+    category: 'Documents & Interviews',
+    country: 'All Countries',
     flag: '🌐',
-    duration: '15 min video • Mock Interview Practice',
-    level: 'Advanced',
+    duration: '15 min guide',
+    level: 'Beginner',
     thumbnailUrl: 'https://images.unsplash.com/photo-1450133064473-71024230f91b?w=800&auto=format&fit=crop&q=80',
-    description: 'Learn how to pass visa officer scrutiny at embassy consular interviews. Master 6-month bank statement seasoning, gift deed affidavits, source-of-funds documentation, and mock interview practice.',
-    narrationScript: 'Welcome to consular interview preparation. Visa officers look for financial authenticity and genuine intent. Avoid sudden lump sum bank deposits, ensure 6 months of seasoned statements, and prepare notarized gift deed affidavits when receiving family sponsorship.',
+    description:
+      'Simple steps to prepare clear bank statements, explain where your money came from, and answer common visa officer questions honestly and calmly.',
+    narrationScript:
+      'Visa officers check two main things: whether your money truly belongs to you, and whether your travel story makes sense. Keep your savings steady in your bank account for several months before applying, avoid unexplained last-minute cash deposits, and answer interview questions in two or three clear sentences.',
     keyTakeaways: [
-      'Top 10 questions asked by visa officers for student, work, and residence visas',
-      'Avoiding "Lump Sum Deposit" red flags on 6-month bank statement audits',
-      'Structuring legally binding Gift Deed Affidavits and tax clearance certificates',
-      'Demonstrating strong ties to home country to satisfy non-immigrant intent rules'
+      'Avoid unexplained sudden large deposits right before applying',
+      'Keep supporting proof if family members give you money (gift letter & bank proof)',
+      'Answer interview questions clearly and directly in 2-3 sentences',
+      'Never submit fake bank statements or altered letters'
     ],
     chapters: [
-      { 
-        time: '0:00', 
-        title: 'Visa Officer Psychology: What Consular Officers Look For', 
-        summary: 'Understanding credibility, intent, and financial authenticity evaluation.',
-        scriptSnippet: 'Consular officers spend 2 to 3 minutes reviewing each applicant file. They look for consistent financial history, clear career logic, and strong ties to your home country.'
+      {
+        time: '0:00',
+        title: 'Why Visa Officers Check Bank History',
+        summary: 'Understanding why steady balances matter more than one-day balances.',
+        scriptSnippet:
+          'Officers look back 3 to 6 months on your bank statement to confirm your savings are genuinely yours and not temporarily borrowed.'
       },
-      { 
-        time: '3:10', 
-        title: 'Proof of Funds Seasoning & Avoiding Lump Sum Rejections', 
-        summary: 'Why sudden large bank deposits lead to immediate visa refusals.',
-        scriptSnippet: 'Never deposit a large sudden lump sum into your bank account right before a visa interview. Unseasoned deposits are flagged as borrowed funds and result in immediate refusal.'
-      },
-      { 
-        time: '6:30', 
-        title: 'Gift Deed Affidavits & Sponsor Relationship Proof', 
-        summary: 'Drafting notarized financial sponsorship letters and tax returns.',
-        scriptSnippet: 'If family members sponsor your relocation, provide a notarized Gift Deed Affidavit along with 2 years of tax returns proving source of income.'
-      },
-      { 
-        time: '10:15', 
-        title: 'Mock Interview Simulation: Top 10 Consular Questions', 
-        summary: 'Roleplay practice for "Why this country?" and "Who is paying for your trip?".',
-        scriptSnippet: 'Answer consular questions directly in 2 to 3 concise sentences. Be confident, precise about your host institution or employer, and maintain eye contact.'
-      },
-      { 
-        time: '13:30', 
-        title: 'Biometrics Appointment & Document Binder Organization', 
-        summary: 'Physical folder tab layout for embassy interview submission day.',
-        scriptSnippet: 'Organize your application binder with tabbed sections for passports, admission or offer letters, financial statements, and civil certificates.'
+      {
+        time: '5:00',
+        title: 'Common Visa Interview Questions',
+        summary: 'How to explain your job, degree, savings, and relocation plan simply.',
+        scriptSnippet:
+          'Be ready to explain why you picked that country, who is paying for your trip, and what exact job or school program you applied for.'
       }
     ],
     quizQuestions: [
       {
-        question: 'Why do consular officers flag sudden large deposits ("lump sums") made shortly before submitting a visa application?',
+        question: 'Why do visa officers often question sudden large cash deposits made right before you apply?',
         options: [
-          'Because large deposits increase bank transaction fees',
-          'Because sudden deposits suggest borrowed funds that do not genuinely belong to the applicant',
-          'Because banks do not allow international transfers',
-          'Because visa fees must be paid in cash'
+          'Because banks charge extra fees',
+          'Because it can look like borrowed money that does not really belong to you',
+          'Because embassies only accept cash',
+          'Because older accounts are not allowed'
         ],
         correctIndex: 1,
-        explanation: 'Consular officers view unseasoned lump sum deposits as unverified or temporary loans intended solely to trick the embassy.'
+        explanation: 'Unexplained large deposits right before applying make officers worry the money was temporarily borrowed just for the visa check.'
       }
     ],
     downloadableResources: [
-      { name: 'Notarized_Gift_Deed_Affidavit_Template_2026.docx', type: 'Word Document', size: '120 KB' },
-      { name: 'Embassy_Consular_Interview_Top_25_Questions.pdf', type: 'PDF Document', size: '920 KB' }
+      {
+        name: 'Visa_Interview_And_Savings_Guide.txt',
+        type: 'Plain Text Checklist',
+        content:
+          'BANK SAVINGS & INTERVIEW PREPARATION GUIDE\n\n1. Use official bank statements covering the months required by your target country (for example, 28 days in a row for UK £1,270 GBP, or 6 months for many embassies).\n2. Keep clear receipts or letters for any large legitimate transfer (like property sale, bonus, or parent gift).\n3. Know your exact numbers: visa route name, city, fee, and savings balance.\n4. Always check the official government website before your appointment.\n'
+      }
     ]
   },
   {
-    id: 'escrow-legal-sponsorship',
-    title: 'Escrow-Protected Legal Counsel & Visa-Sponsoring Employer Applications',
-    category: 'Legal Escrow & Job Sponsorship',
-    country: 'Global / Multi-Country',
-    flag: '🛡️',
-    duration: '8 min video • Legal & Career Masterclass',
-    level: 'Intermediate',
+    id: 'work-sponsorship-basics',
+    title: 'How Employer Visa Sponsorship Works (UK, NL, IE, LU, UAE)',
+    category: 'Job Offer Routes',
+    country: 'Multiple Countries',
+    flag: '💼',
+    duration: '8 min guide',
+    level: 'Beginner',
     thumbnailUrl: 'https://images.unsplash.com/photo-1521791136064-7986c2920216?w=800&auto=format&fit=crop&q=80',
-    description: 'Learn how to safely retain certified immigration lawyers using milestone-based escrow contracts and apply to accredited employers offering H-1B, Skilled Worker, and EU Blue Card sponsorship through EOR partners.',
-    narrationScript: 'Welcome to the Reloka legal escrow and employer sponsorship masterclass. Never pay full attorney retainers upfront without milestone protection. Inside Reloka, your funds remain locked in bank-grade escrow vaults until verified legal milestones are completed.',
+    description:
+      'Understand which countries require a confirmed job offer first (UK Skilled Worker, Luxembourg EU Blue Card, Netherlands Skilled Migrant, Ireland Critical Skills, UAE Golden Visa) and how to check official salary minimums.',
+    narrationScript:
+      'Several popular work visas cannot be applied for until an approved employer gives you a real job offer meeting that country’s minimum salary. Examples include the UK Skilled Worker Visa at £41,700 GBP per year, Luxembourg EU Blue Card at €65,652 EUR per year, Ireland Critical Skills at €40,904 EUR per year, and Netherlands Skilled Migrant at €5,942 EUR per month for people aged 30 and over.',
     keyTakeaways: [
-      'How milestone-based escrow holds legal fees safely until deliverables are verified',
-      'Applying to verified sponsoring employers with EOR partners (Remote.com / Deel)',
-      'Checking bar association credentials for immigration attorneys in US, UK, CA, and EU',
-      'Filing fee transparency and resolving deliverable disputes with zero loss'
+      'Job-offer routes require a signed job contract BEFORE applying for the visa',
+      'Always verify the employer is on that country’s official approved sponsor list',
+      'Check minimum annual or monthly salary on the government site first',
+      'Never pay a fee to buy a fake job offer'
     ],
     chapters: [
-      { 
-        time: '0:00', 
-        title: 'Understanding Milestone-Based Escrow Protection', 
-        summary: 'Why paying upfront attorney retainers without escrow leads to fraud risk.',
-        scriptSnippet: 'Paying legal fees upfront without escrow creates risk. With Reloka legal escrow, funds are held in secure vaults and released only after milestone approval.'
+      {
+        time: '0:00',
+        title: 'Which Routes Require a Job Offer First',
+        summary: 'UK, Luxembourg, Netherlands Skilled Migrant, Ireland CSEP, and UAE Golden Visa.',
+        scriptSnippet:
+          'Unlike Canada Express Entry or Germany’s Opportunity Card, these work visas require an employer to sponsor you first.'
       },
-      { 
-        time: '2:10', 
-        title: 'Verifying Lawyer Accreditation & Bar Association License', 
-        summary: 'Cross-checking ICCRC, Law Society, or Rechtsanwaltskammer licenses.',
-        scriptSnippet: 'Always verify your attorney license against provincial law societies, ICCRC CICC registers, or state bar association databases before signing contracts.'
-      },
-      { 
-        time: '4:30', 
-        title: 'Applying via Reloka Sponsoring Engine', 
-        summary: 'Direct application routing to employers offering visa sponsorship.',
-        scriptSnippet: 'Submit job applications directly to accredited employers and EOR partners offering H-1B, UK Skilled Worker, or EU Blue Card visa sponsorship.'
-      },
-      { 
-        time: '6:45', 
-        title: 'Milestone Releases & Dispute Escalation Workflow', 
-        summary: 'Step-by-step approval and dispute resolution inside Reloka Escrow.',
-        scriptSnippet: 'Review filing receipts and case drafts inside your dashboard. Once verified, approve milestone payouts with a single click.'
+      {
+        time: '4:00',
+        title: 'Checking Minimum Salary Rules',
+        summary: 'Why even with a job offer, the pay must meet the government minimum.',
+        scriptSnippet:
+          'Check the official government website for the exact salary minimum for your age and occupation before accepting an offer.'
       }
     ],
     quizQuestions: [
       {
-        question: 'When are funds released to an immigration lawyer in a milestone-based escrow contract?',
+        question: 'Can you get a UK Skilled Worker Visa or Netherlands Highly Skilled Migrant visa without a job offer?',
         options: [
-          'Immediately when the contract is signed',
-          'Only after the user reviews and approves the verified deliverable for each milestone',
-          '30 days after the visa is approved',
-          'Directly to the government embassy'
+          'Yes, if you have high IELTS scores',
+          'No, both require a confirmed job offer from an approved sponsor first',
+          'Yes, if you show extra savings',
+          'Only if you are under 25'
         ],
         correctIndex: 1,
-        explanation: 'In Reloka Escrow, funds remain locked in bank-grade vaults until the user confirms completed deliverable milestones.'
+        explanation: 'Both the UK Skilled Worker Visa and Netherlands Highly Skilled Migrant route strictly require an approved employer job offer first.'
       }
     ],
     downloadableResources: [
-      { name: 'Legal_Escrow_Milestone_Contract_Template.pdf', type: 'PDF Document', size: '1.2 MB' },
-      { name: 'Sponsoring_Employer_Relocation_Checklist.pdf', type: 'PDF Document', size: '680 KB' }
+      {
+        name: 'Job_Offer_Visas_Comparison.txt',
+        type: 'Plain Text Checklist',
+        content:
+          'JOB OFFER WORK VISAS COMPARISON\n\n- United Kingdom Skilled Worker (gov.uk): Job offer + £41,700 GBP/yr minimum (or going rate).\n- Luxembourg EU Blue Card (guichet.public.lu): Work contract + €65,652 EUR/yr minimum.\n- Netherlands Highly Skilled Migrant (ind.nl): Approved sponsor + €5,942 EUR/mo (age 30+) or €4,357 EUR/mo (under 30).\n- Ireland Critical Skills (enterprise.gov.ie): 2-yr job offer + €40,904 EUR/yr (with matching degree).\n- UAE Golden Visa (icp.gov.ae): UAE job contract + AED 30,000/mo + Bachelor’s degree.\n'
+      }
     ]
   }
 ];
 
 export const TutorialsSection: React.FC = () => {
   const [activeTutorialId, setActiveTutorialId] = useState<string>(TUTORIAL_DATA[0].id);
-  const [isPlayingVideo, setIsPlayingVideo] = useState(false);
+  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-  const [speechRate, setSpeechRate] = useState<number>(1.0);
   const [currentChapterIdx, setCurrentChapterIdx] = useState<number>(0);
-  const [playbackSeconds, setPlaybackSeconds] = useState<number>(0);
   const [activeSubtitle, setActiveSubtitle] = useState<string>('');
-
   const [userQuizAnswers, setUserQuizAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState<Record<string, boolean>>({});
   const [completedChapters, setCompletedChapters] = useState<Record<string, boolean>>({});
+  const [downloadNotice, setDownloadNotice] = useState<string>('');
 
-  const activeTutorial = TUTORIAL_DATA.find(t => t.id === activeTutorialId) || TUTORIAL_DATA[0];
+  const activeTutorial = TUTORIAL_DATA.find((t) => t.id === activeTutorialId) || TUTORIAL_DATA[0];
 
-  // Web Audio chime effect for audio feedback
-  const playChimeSound = () => {
-    try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (AudioCtx) {
-        const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
-        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.15); // A5
-        gain.gain.setValueAtTime(0.1, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.3);
-      }
-    } catch {
-      // Audio context fallback
-    }
-  };
-
-  // Speech synthesis controller
-  const speakNarration = (text: string, rate = 1.0) => {
+  const speakNarration = (text: string) => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       if (isMuted) return;
-
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = rate;
-      utterance.pitch = 1.0;
-      
-      const voices = window.speechSynthesis.getVoices();
-      const englishVoice = voices.find(v => 
-        v.lang.startsWith('en') && (
-          v.name.includes('Natural') || 
-          v.name.includes('Google') || 
-          v.name.includes('Samantha') || 
-          v.name.includes('Daniel') || 
-          v.name.includes('Alex')
-        )
-      ) || voices.find(v => v.lang.startsWith('en'));
-
-      if (englishVoice) {
-        utterance.voice = englishVoice;
-      }
-
-      utterance.onstart = () => {
-        setActiveSubtitle(text);
-      };
-
+      utterance.rate = 1.0;
+      utterance.onstart = () => setActiveSubtitle(text);
+      utterance.onend = () => setIsPlayingAudio(false);
+      utterance.onerror = () => setIsPlayingAudio(false);
       window.speechSynthesis.speak(utterance);
     }
   };
 
-  // Handle Play/Pause Video & Voice
   const handleTogglePlay = (forceState?: boolean) => {
-    const nextState = forceState !== undefined ? forceState : !isPlayingVideo;
-    setIsPlayingVideo(nextState);
+    const nextState = forceState !== undefined ? forceState : !isPlayingAudio;
+    setIsPlayingAudio(nextState);
 
     if (nextState) {
-      playChimeSound();
-      const scriptToSpeak = activeTutorial.chapters[currentChapterIdx]?.scriptSnippet || activeTutorial.narrationScript || activeTutorial.description;
-      setActiveSubtitle(scriptToSpeak);
-      speakNarration(scriptToSpeak, speechRate);
-    } else {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      const script =
+        activeTutorial.chapters[currentChapterIdx]?.scriptSnippet ||
+        activeTutorial.narrationScript;
+      setActiveSubtitle(script);
+      speakNarration(script);
+    } else if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
     }
   };
 
-  // Jump to specific chapter and speak its script
   const handleSelectChapter = (idx: number) => {
     setCurrentChapterIdx(idx);
-    const chapter = activeTutorial.chapters[idx];
-    const script = chapter.scriptSnippet || chapter.summary;
+    const ch = activeTutorial.chapters[idx];
+    const script = ch.scriptSnippet || ch.summary;
     setActiveSubtitle(script);
-
-    if (isPlayingVideo) {
-      playChimeSound();
-      speakNarration(script, speechRate);
+    if (isPlayingAudio) {
+      speakNarration(script);
     }
   };
 
-  // Playback timer
-  useEffect(() => {
-    let interval: NodeJS.Timeout | null = null;
-    if (isPlayingVideo) {
-      interval = setInterval(() => {
-        setPlaybackSeconds(prev => prev + 1);
-      }, 1000);
-    } else {
-      setPlaybackSeconds(0);
-    }
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [isPlayingVideo]);
-
-  // Clean up speech on unmount or tutorial change
   useEffect(() => {
     return () => {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -454,269 +361,180 @@ export const TutorialsSection: React.FC = () => {
     };
   }, [activeTutorialId]);
 
-  const handleSelectOption = (questionIndex: number, optionIndex: number) => {
-    setUserQuizAnswers(prev => ({
-      ...prev,
-      [`${activeTutorial.id}_q${questionIndex}`]: optionIndex
-    }));
-  };
-
-  const handleSubmitQuiz = (questionIndex: number) => {
-    setQuizSubmitted(prev => ({
-      ...prev,
-      [`${activeTutorial.id}_q${questionIndex}`]: true
-    }));
-  };
-
-  const toggleChapterComplete = (chapterIdx: number) => {
-    const key = `${activeTutorial.id}_ch${chapterIdx}`;
-    setCompletedChapters(prev => ({
-      ...prev,
-      [key]: !prev[key]
-    }));
-  };
-
-  const formatSeconds = (sec: number) => {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  const handleDownloadGuide = (res: { name: string; content: string }) => {
+    const blob = new Blob([res.content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = res.name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setDownloadNotice(`Saved ${res.name} to your device.`);
+    setTimeout(() => setDownloadNotice(''), 3500);
   };
 
   return (
-    <div className="space-y-8 py-6">
-      {/* Banner */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm relative overflow-hidden">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+    <div className="space-y-6 py-4">
+      {/* Header Banner */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-8 shadow-sm">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-2">
-            <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs font-extrabold uppercase tracking-wider">
-              <Tv className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-              <span>Interactive Migration Video Tutorials & Masterclasses</span>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs font-bold">
+              <BookOpen className="w-4 h-4" />
+              <span>Simple Reading & Audio Guides</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-              Step-by-Step Migration Video Guides & Quizzes
+              Step-by-Step Immigration Guides & Quizzes
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium max-w-2xl leading-relaxed">
-              Curated, high-impact video tutorials covering Express Entry points optimization, Chancenkarte blocked account setup, embassy consular interview prep, and escrow-protected legal contracts.
+            <p className="text-base text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
+              Short lessons explaining points, savings rules, job offers, and visa interviews in everyday words.
             </p>
-          </div>
-
-          <div className="bg-slate-50 dark:bg-slate-800/80 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-1 text-xs shrink-0">
-            <p className="text-[10px] uppercase font-extrabold text-slate-400">Tutorial Academy</p>
-            <p className="text-emerald-700 dark:text-emerald-400 font-bold flex items-center space-x-1 text-sm">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>4 Interactive Video Modules Active</span>
-            </p>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Includes Quizzes & Downloadable Checklists</p>
           </div>
         </div>
       </div>
 
-      {/* Tutorial Selector Grid */}
+      {/* Guide Selector Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {TUTORIAL_DATA.map((tut, index) => {
           const selected = tut.id === activeTutorial.id;
           return (
-            <div
+            <button
+              type="button"
               key={tut.id}
               onClick={() => {
                 setActiveTutorialId(tut.id);
-                setIsPlayingVideo(false);
+                setCurrentChapterIdx(0);
+                setIsPlayingAudio(false);
               }}
-              className={`cursor-pointer rounded-2xl border p-4 transition-all flex flex-col justify-between space-y-3 ${
+              className={`text-left cursor-pointer rounded-2xl border p-4 transition-all flex flex-col justify-between gap-3 ${
                 selected
-                  ? 'bg-blue-50/80 dark:bg-blue-950/50 border-blue-600 ring-2 ring-blue-600/30 shadow-md'
-                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                  ? 'bg-blue-50 dark:bg-blue-950/50 border-blue-600 ring-2 ring-blue-600/20 shadow-sm'
+                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300'
               }`}
             >
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-[11px] font-bold">
-                  <span className="px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800 font-mono">
-                    Tutorial #{index + 1}
+                <div className="flex items-center justify-between text-xs font-bold">
+                  <span className="px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200">
+                    Guide {index + 1}
                   </span>
-                  <span className="text-slate-500 dark:text-slate-400 flex items-center space-x-1">
-                    <span>{tut.flag}</span>
-                    <span>{tut.country}</span>
+                  <span className="text-slate-600 dark:text-slate-400">
+                    {tut.flag} {tut.country}
                   </span>
                 </div>
-
-                <h4 className="font-bold text-slate-900 dark:text-white text-xs leading-snug line-clamp-2">
+                <h4 className="font-bold text-slate-900 dark:text-white text-sm leading-snug">
                   {tut.title}
                 </h4>
-
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium flex items-center space-x-1">
-                  <Clock className="w-3 h-3 text-slate-400" />
+                <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5" />
                   <span>{tut.duration}</span>
                 </p>
               </div>
-
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[10px] font-bold text-blue-600 dark:text-blue-400">
-                <span>{selected ? 'Active Module' : 'Watch & Learn'}</span>
-                <ChevronRight className="w-3.5 h-3.5" />
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-blue-600 dark:text-blue-400">
+                <span>{selected ? 'Open Now' : 'Read Guide'}</span>
+                <ChevronRight className="w-4 h-4" />
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
 
-      {/* Main Active Tutorial Display Area */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left Column: Video Player & Chapters */}
+      {/* Active Guide Area */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-8 space-y-6">
-          {/* Simulated Video Player */}
-          <div className="bg-slate-900 dark:bg-slate-950 rounded-3xl overflow-hidden border border-slate-800 shadow-xl relative group">
+          {/* Audio Guide Header Card */}
+          <div className="bg-slate-900 rounded-3xl overflow-hidden border border-slate-800 shadow-lg">
             <div className="relative aspect-video bg-slate-900 flex items-center justify-center overflow-hidden">
               <img
                 src={activeTutorial.thumbnailUrl}
                 alt={activeTutorial.title}
-                className={`w-full h-full object-cover transition-all duration-500 ${isPlayingVideo ? 'opacity-30 blur-xs' : 'opacity-80 group-hover:scale-105'}`}
+                className={`w-full h-full object-cover ${isPlayingAudio ? 'opacity-25' : 'opacity-60'}`}
               />
-
-              {!isPlayingVideo ? (
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/60 p-6 text-center space-y-4">
+              {!isPlayingAudio ? (
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/60 p-6 text-center space-y-3">
                   <button
+                    type="button"
                     onClick={() => handleTogglePlay(true)}
-                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center shadow-2xl transition-all hover:scale-110 active:scale-95 cursor-pointer border-4 border-white/20 group/play"
+                    className="w-16 h-16 rounded-full bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center shadow-xl cursor-pointer border-2 border-white/30"
+                    aria-label="Listen to guide"
                   >
-                    <Play className="w-8 h-8 sm:w-10 sm:h-10 ml-1 fill-white group-hover/play:scale-110 transition-transform" />
+                    <Play className="w-7 h-7 ml-1 fill-white" />
                   </button>
                   <div>
-                    <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-blue-300 px-3 py-1 rounded-full bg-blue-900/60 border border-blue-700/50">
-                      {activeTutorial.category}
-                    </span>
-                    <h3 className="text-lg sm:text-xl font-black text-white mt-2 max-w-lg">
+                    <h3 className="text-lg sm:text-xl font-black text-white max-w-lg">
                       {activeTutorial.title}
                     </h3>
-                    <p className="text-xs text-slate-300 font-medium mt-1 flex items-center justify-center space-x-1.5">
-                      <Mic className="w-3.5 h-3.5 text-blue-400" />
-                      <span>Click to play video & listen to voice narration</span>
+                    <p className="text-xs sm:text-sm text-slate-200 mt-1 flex items-center justify-center gap-1.5">
+                      <Mic className="w-4 h-4 text-blue-300" />
+                      <span>Tap play to listen to this guide out loud</span>
                     </p>
                   </div>
                 </div>
               ) : (
-                <div className="absolute inset-0 flex flex-col justify-between p-6 bg-slate-950/85 text-white">
-                  {/* Top Bar */}
-                  <div className="flex justify-between items-center">
-                    <div className="flex items-center space-x-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
-                      <span className="text-xs font-mono font-bold text-rose-400 uppercase tracking-wider flex items-center space-x-1">
-                        <Radio className="w-3.5 h-3.5 animate-pulse" />
-                        <span>AUDIO STREAM ACTIVE</span>
-                      </span>
-                    </div>
-
-                    <div className="flex items-center space-x-2">
-                      {/* Audio Wave Visualizer */}
-                      <div className="flex items-end space-x-1 h-5 px-3 py-1 rounded-lg bg-blue-950/80 border border-blue-800/60">
-                        <span className="w-1 bg-blue-400 h-3 animate-pulse" />
-                        <span className="w-1 bg-blue-400 h-5 animate-pulse delay-75" />
-                        <span className="w-1 bg-blue-400 h-2 animate-pulse delay-150" />
-                        <span className="w-1 bg-blue-400 h-4 animate-pulse delay-100" />
-                      </div>
-
-                      <button
-                        onClick={() => handleTogglePlay(false)}
-                        className="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer transition-colors"
-                      >
-                        Pause Stream
-                      </button>
-                    </div>
+                <div className="absolute inset-0 flex flex-col justify-between p-5 sm:p-6 bg-slate-950/85 text-white">
+                  <div className="flex justify-between items-center gap-2">
+                    <span className="text-xs font-bold text-blue-300">
+                      Audio Guide Playing • Part {currentChapterIdx + 1}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleTogglePlay(false)}
+                      className="min-h-[44px] px-4 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold cursor-pointer"
+                    >
+                      Pause
+                    </button>
                   </div>
-
-                  {/* Subtitle / Closed Caption Overlay Box */}
-                  <div className="my-auto max-w-xl mx-auto text-center space-y-3">
-                    <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-blue-600/30 border border-blue-500/40 text-blue-200 text-[10px] font-mono font-bold uppercase tracking-wider">
-                      <Mic className="w-3 h-3 text-blue-400 animate-pulse" />
-                      <span>Voice Narration • Chapter #{currentChapterIdx + 1}</span>
-                    </div>
-
-                    <div className="bg-slate-900/90 border border-slate-700/80 p-4 rounded-2xl shadow-2xl backdrop-blur-md">
-                      <p className="text-sm sm:text-base font-bold text-white leading-relaxed">
+                  <div className="my-auto max-w-xl mx-auto text-center">
+                    <div className="bg-slate-900/90 border border-slate-700 p-4 rounded-2xl">
+                      <p className="text-sm sm:text-base font-medium text-white leading-relaxed">
                         "{activeSubtitle || activeTutorial.narrationScript}"
                       </p>
                     </div>
                   </div>
-
-                  {/* Bottom Timeline Controls */}
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center text-xs font-semibold text-slate-300">
-                      <span>Chapter: <strong className="text-blue-400">{activeTutorial.chapters[currentChapterIdx]?.title}</strong></span>
-                      <span className="font-mono text-xs text-blue-300">{formatSeconds(playbackSeconds)}</span>
-                    </div>
-
-                    <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                      <div 
-                        className="bg-blue-500 h-full transition-all duration-300" 
-                        style={{ width: `${Math.min(100, ((playbackSeconds + currentChapterIdx * 30) / 120) * 100)}%` }}
-                      />
-                    </div>
+                  <div className="text-xs text-slate-300">
+                    Current part: <strong>{activeTutorial.chapters[currentChapterIdx]?.title}</strong>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Video Controls & Audio Sound Bar */}
-            <div className="p-4 bg-slate-950 border-t border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-300">
-              <div className="flex items-center space-x-3">
-                <span className="text-base">{activeTutorial.flag}</span>
-                <span className="font-bold text-white">{activeTutorial.country} Pathway Guide</span>
-                <span className="text-slate-500">•</span>
-                <span className="font-mono text-blue-400">{activeTutorial.level} Level</span>
+            <div className="p-4 bg-slate-950 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-200">
+              <div className="flex items-center gap-2">
+                <span>{activeTutorial.flag}</span>
+                <span className="font-bold text-white">{activeTutorial.country}</span>
               </div>
 
-              <div className="flex items-center space-x-3">
-                {/* Voice Speed Toggle */}
-                <div className="flex items-center space-x-1 bg-slate-900 border border-slate-800 rounded-lg p-1 text-[11px] font-mono">
-                  {[1.0, 1.25, 1.5].map(rate => (
-                    <button
-                      key={rate}
-                      onClick={() => {
-                        setSpeechRate(rate);
-                        if (isPlayingVideo) {
-                          speakNarration(activeSubtitle || activeTutorial.narrationScript, rate);
-                        }
-                      }}
-                      className={`px-2 py-0.5 rounded font-bold cursor-pointer transition-colors ${
-                        speechRate === rate ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      {rate}x
-                    </button>
-                  ))}
-                </div>
-
-                {/* Mute / Unmute Button */}
+              <div className="flex items-center gap-2">
                 <button
+                  type="button"
                   onClick={() => {
                     const nextMuted = !isMuted;
                     setIsMuted(nextMuted);
-                    if (nextMuted) {
-                      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-                        window.speechSynthesis.cancel();
-                      }
-                    } else if (isPlayingVideo) {
-                      speakNarration(activeSubtitle || activeTutorial.narrationScript, speechRate);
+                    if (nextMuted && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                      window.speechSynthesis.cancel();
                     }
                   }}
-                  className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition-colors cursor-pointer"
-                  title={isMuted ? 'Unmute Narration' : 'Mute Narration'}
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 cursor-pointer"
+                  title={isMuted ? 'Unmute' : 'Mute'}
                 >
                   {isMuted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4 text-blue-400" />}
                 </button>
 
-                {/* Play / Pause Primary Button */}
-                <button 
+                <button
+                  type="button"
                   onClick={() => handleTogglePlay()}
-                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs uppercase tracking-wider transition-all flex items-center space-x-1.5 cursor-pointer shadow-sm active:scale-95"
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm flex items-center gap-2 cursor-pointer"
                 >
-                  {isPlayingVideo ? (
+                  {isPlayingAudio ? (
                     <>
-                      <Pause className="w-3.5 h-3.5 fill-white" />
-                      <span>Pause Narration</span>
+                      <Pause className="w-4 h-4 fill-white" />
+                      <span>Pause Audio</span>
                     </>
                   ) : (
                     <>
-                      <Play className="w-3.5 h-3.5 fill-white" />
-                      <span>Play & Speak</span>
+                      <Play className="w-4 h-4 fill-white" />
+                      <span>Listen Out Loud</span>
                     </>
                   )}
                 </button>
@@ -724,101 +542,77 @@ export const TutorialsSection: React.FC = () => {
             </div>
           </div>
 
-          {/* Tutorial Overview & Key Takeaways */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 shadow-sm">
+          {/* Written Guide & Parts */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-8 space-y-6 shadow-sm">
             <div>
-              <div className="flex items-center space-x-2 text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-1">
-                <Sparkles className="w-4 h-4" />
-                <span>Tutorial Overview & Strategy</span>
-              </div>
               <h3 className="text-xl font-bold text-slate-900 dark:text-white">{activeTutorial.title}</h3>
-              <p className="text-xs text-slate-600 dark:text-slate-300 font-medium leading-relaxed mt-2">
+              <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed mt-2">
                 {activeTutorial.description}
               </p>
             </div>
 
-            {/* Key Takeaways */}
-            <div className="bg-slate-50 dark:bg-slate-800/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
-              <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">Core Takeaways & Rules</h4>
+            <div className="bg-slate-50 dark:bg-slate-800/80 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+              <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                Key Points to Remember
+              </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {activeTutorial.keyTakeaways.map((takeaway, idx) => (
-                  <div key={idx} className="flex items-start space-x-2.5 text-xs text-slate-800 dark:text-slate-200 font-medium">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <div key={idx} className="flex items-start gap-2.5 text-sm text-slate-800 dark:text-slate-200">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                     <span>{takeaway}</span>
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Chapter Breakdown */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                  Video Chapters (Click to Play Voice Narration)
-                </h4>
-                <span className="text-[11px] font-mono font-bold text-blue-600 dark:text-blue-400">
-                  {activeTutorial.chapters.length} Timed Chapters
-                </span>
-              </div>
-
-              <div className="space-y-2">
+              <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                Parts of This Guide
+              </h4>
+              <div className="space-y-2.5">
                 {activeTutorial.chapters.map((ch, idx) => {
                   const key = `${activeTutorial.id}_ch${idx}`;
                   const isDone = !!completedChapters[key];
-                  const isCurrent = currentChapterIdx === idx;
                   return (
                     <div
                       key={idx}
-                      className={`p-3.5 rounded-2xl border transition-all flex items-center justify-between space-x-3 ${
-                        isCurrent && isPlayingVideo
-                          ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-500 shadow-sm'
-                          : 'bg-slate-50/70 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      }`}
+                      className="p-4 rounded-2xl border bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
-                      <div className="flex items-center space-x-3 min-w-0">
+                      <div className="flex items-start gap-3 min-w-0">
                         <button
-                          onClick={() => toggleChapterComplete(idx)}
-                          className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
-                            isDone 
-                              ? 'bg-emerald-600 border-emerald-600 text-white' 
+                          type="button"
+                          onClick={() =>
+                            setCompletedChapters((prev) => ({ ...prev, [key]: !prev[key] }))
+                          }
+                          aria-label={isDone ? 'Mark part unfinished' : 'Mark part done'}
+                          className={`min-w-[28px] min-h-[28px] rounded-md border flex items-center justify-center shrink-0 mt-0.5 cursor-pointer ${
+                            isDone
+                              ? 'bg-emerald-600 border-emerald-600 text-white'
                               : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900'
                           }`}
                         >
-                          {isDone && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                          {isDone && <Check className="w-4 h-4" />}
                         </button>
-
-                        <div 
-                          onClick={() => {
-                            handleSelectChapter(idx);
-                            if (!isPlayingVideo) handleTogglePlay(true);
-                          }}
-                          className="min-w-0 cursor-pointer"
-                        >
-                          <div className="flex items-center space-x-2 text-xs">
-                            <span className="font-mono font-bold text-blue-600 dark:text-blue-400">{ch.time}</span>
-                            <span className={`font-bold truncate ${isDone ? 'line-through text-slate-400' : 'text-slate-900 dark:text-white'}`}>
-                              {ch.title}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
+                        <div className="min-w-0">
+                          <p className={`text-base font-bold ${isDone ? 'line-through text-slate-400' : 'text-slate-900 dark:text-white'}`}>
+                            {ch.title}
+                          </p>
+                          <p className="text-sm text-slate-600 dark:text-slate-300 mt-0.5">
                             {ch.summary}
                           </p>
                         </div>
                       </div>
 
                       <button
+                        type="button"
                         onClick={() => {
                           handleSelectChapter(idx);
-                          if (!isPlayingVideo) handleTogglePlay(true);
+                          if (!isPlayingAudio) handleTogglePlay(true);
                         }}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center space-x-1 cursor-pointer ${
-                          isCurrent && isPlayingVideo
-                            ? 'bg-blue-600 text-white shadow-xs'
-                            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-slate-800'
-                        }`}
+                        className="min-h-[44px] px-4 py-2 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-sm font-bold flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
                       >
-                        <Play className="w-3 h-3 fill-current" />
-                        <span>{isCurrent && isPlayingVideo ? 'Speaking' : 'Play'}</span>
+                        <Play className="w-3.5 h-3.5" />
+                        <span>Listen</span>
                       </button>
                     </div>
                   );
@@ -828,15 +622,14 @@ export const TutorialsSection: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Column: Interactive Quiz & Downloadable Resources */}
+        {/* Right Column: Quiz & Simple Checklists */}
         <div className="lg:col-span-4 space-y-6">
-          {/* Interactive Knowledge Quiz */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-5 shadow-sm">
-            <div className="flex items-center space-x-2 pb-3 border-b border-slate-200 dark:border-slate-800">
-              <HelpCircle className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 space-y-5 shadow-sm">
+            <div className="flex items-center gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+              <HelpCircle className="w-5 h-5 text-blue-600" />
               <div>
-                <h4 className="font-bold text-slate-900 dark:text-white text-sm">Interactive Knowledge Check</h4>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">Test your mastery of this tutorial</p>
+                <h4 className="font-bold text-slate-900 dark:text-white text-base">Quick Check</h4>
+                <p className="text-xs text-slate-500">Test what you just read</p>
               </div>
             </div>
 
@@ -847,32 +640,42 @@ export const TutorialsSection: React.FC = () => {
               const isCorrect = selectedOpt === q.correctIndex;
 
               return (
-                <div key={qIdx} className="space-y-3 bg-slate-50 dark:bg-slate-800/80 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
-                  <p className="text-xs font-bold text-slate-900 dark:text-white leading-snug">
+                <div
+                  key={qIdx}
+                  className="space-y-3 bg-slate-50 dark:bg-slate-800/80 p-4 rounded-2xl border border-slate-200 dark:border-slate-700"
+                >
+                  <p className="text-sm font-bold text-slate-900 dark:text-white leading-snug">
                     Q{qIdx + 1}: {q.question}
                   </p>
 
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     {q.options.map((opt, oIdx) => {
                       const isOptionSelected = selectedOpt === oIdx;
-                      let optionStyle = 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-300';
-                      
+                      let optionStyle =
+                        'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200';
+
                       if (isSubmitted) {
                         if (oIdx === q.correctIndex) {
-                          optionStyle = 'bg-emerald-50 dark:bg-emerald-950/80 border-emerald-500 text-emerald-800 dark:text-emerald-300 font-bold';
+                          optionStyle =
+                            'bg-emerald-50 dark:bg-emerald-950/80 border-emerald-500 text-emerald-900 dark:text-emerald-200 font-bold';
                         } else if (isOptionSelected && !isCorrect) {
-                          optionStyle = 'bg-rose-50 dark:bg-rose-950/80 border-rose-500 text-rose-800 dark:text-rose-300';
+                          optionStyle =
+                            'bg-rose-50 dark:bg-rose-950/80 border-rose-500 text-rose-900 dark:text-rose-200';
                         }
                       } else if (isOptionSelected) {
-                        optionStyle = 'bg-blue-50 dark:bg-blue-950/80 border-blue-600 text-blue-900 dark:text-blue-200 font-bold';
+                        optionStyle =
+                          'bg-blue-50 dark:bg-blue-950/80 border-blue-600 text-blue-900 dark:text-blue-200 font-bold';
                       }
 
                       return (
                         <button
+                          type="button"
                           key={oIdx}
                           disabled={isSubmitted}
-                          onClick={() => handleSelectOption(qIdx, oIdx)}
-                          className={`w-full text-left p-2.5 rounded-xl text-xs transition-all border font-medium cursor-pointer ${optionStyle}`}
+                          onClick={() =>
+                            setUserQuizAnswers((prev) => ({ ...prev, [answerKey]: oIdx }))
+                          }
+                          className={`min-h-[44px] w-full text-left p-3 rounded-xl text-sm transition-colors border cursor-pointer ${optionStyle}`}
                         >
                           {opt}
                         </button>
@@ -882,19 +685,25 @@ export const TutorialsSection: React.FC = () => {
 
                   {!isSubmitted ? (
                     <button
+                      type="button"
                       disabled={selectedOpt === undefined}
-                      onClick={() => handleSubmitQuiz(qIdx)}
-                      className="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white font-extrabold text-xs uppercase tracking-wider transition-all cursor-pointer shadow-2xs"
+                      onClick={() =>
+                        setQuizSubmitted((prev) => ({ ...prev, [answerKey]: true }))
+                      }
+                      className="min-h-[44px] w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white font-bold text-sm cursor-pointer"
                     >
                       Check Answer
                     </button>
                   ) : (
-                    <div className={`p-3 rounded-xl text-xs space-y-1 ${isCorrect ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-900 dark:text-emerald-200' : 'bg-amber-50 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200'}`}>
-                      <p className="font-bold flex items-center space-x-1">
-                        {isCorrect ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <HelpCircle className="w-4 h-4 text-amber-600" />}
-                        <span>{isCorrect ? 'Correct Answer!' : 'Review Rule:'}</span>
-                      </p>
-                      <p className="text-[11px] leading-relaxed">{q.explanation}</p>
+                    <div
+                      className={`p-3 rounded-xl text-sm space-y-1 ${
+                        isCorrect
+                          ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-200'
+                          : 'bg-amber-50 dark:bg-amber-950 text-amber-900 dark:text-amber-200'
+                      }`}
+                    >
+                      <p className="font-bold">{isCorrect ? 'Correct!' : 'Good try — here is the rule:'}</p>
+                      <p>{q.explanation}</p>
                     </div>
                   )}
                 </div>
@@ -902,43 +711,62 @@ export const TutorialsSection: React.FC = () => {
             })}
           </div>
 
-          {/* Downloadable Official Resources & Checklists */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-4 shadow-sm">
-            <div className="flex items-center space-x-2 pb-3 border-b border-slate-200 dark:border-slate-800">
-              <Download className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+          {/* Saveable Checklists */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 space-y-4 shadow-sm">
+            <div className="flex items-center gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+              <Download className="w-5 h-5 text-emerald-600" />
               <div>
-                <h4 className="font-bold text-slate-900 dark:text-white text-sm">Downloadable Official Guides</h4>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">PDF worksheets & legal templates</p>
+                <h4 className="font-bold text-slate-900 dark:text-white text-base">
+                  Saveable Checklists
+                </h4>
+                <p className="text-xs text-slate-500">Save a plain-text copy to your phone</p>
               </div>
             </div>
 
+            {downloadNotice && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-medium">
+                {downloadNotice}
+              </div>
+            )}
+
             <div className="space-y-2.5">
               {activeTutorial.downloadableResources.map((res, idx) => (
-                <div key={idx} className="bg-slate-50 dark:bg-slate-800/80 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
-                  <div className="flex items-center space-x-3 overflow-hidden">
-                    <FileText className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0" />
-                    <div className="truncate">
-                      <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{res.name}</p>
-                      <p className="text-[10px] text-slate-400 font-medium">{res.type} • {res.size}</p>
+                <div
+                  key={idx}
+                  className="bg-slate-50 dark:bg-slate-800/80 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <FileText className="w-5 h-5 text-blue-600 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                        {res.name}
+                      </p>
+                      <p className="text-xs text-slate-500">{res.type}</p>
                     </div>
                   </div>
 
-                  <a
-                    href={`#download_${idx}`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      alert(`Downloading official resource: ${res.name}`);
-                    }}
-                    className="p-2 rounded-xl bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 text-blue-600 dark:text-blue-300 border border-slate-200 dark:border-slate-600 transition-colors shrink-0 cursor-pointer"
-                    title="Download File"
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadGuide(res)}
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-white dark:bg-slate-700 hover:bg-slate-100 text-blue-600 dark:text-blue-300 border border-slate-200 dark:border-slate-600 shrink-0 cursor-pointer"
+                    title="Save checklist"
+                    aria-label="Save checklist"
                   >
                     <Download className="w-4 h-4" />
-                  </a>
+                  </button>
                 </div>
               ))}
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Disclaimer */}
+      <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 flex items-start gap-3">
+        <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+        <p className="text-sm sm:text-base text-amber-950 dark:text-amber-100 leading-relaxed">
+          {STANDARD_DISCLAIMER}
+        </p>
       </div>
     </div>
   );

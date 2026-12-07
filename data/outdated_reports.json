@@ -1,0 +1,19 @@
+[
+  {
+    "id": "rep_1796654222981_730",
+    "timestamp": "2026-12-07T14:37:02.981Z",
+    "status": "PENDING_AUDIT",
+    "countryCode": "GBR",
+    "pathwayId": "Skilled Worker Visa",
+    "fieldReported": "rule_or_fee",
+    "reportedDiscrepancy": "Test report check"
+  },
+  {
+    "id": "rep_1796653771495_526",
+    "timestamp": "2026-12-07T14:29:31.495Z",
+    "status": "PENDING_AUDIT",
+    "countryCode": "CAN",
+    "fieldReported": "rule_or_fee",
+    "reportedDiscrepancy": "Verification test report - please ignore"
+  }
+]

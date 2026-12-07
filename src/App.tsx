@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Navbar } from './components/Navbar';
 import { OnboardingModal } from './components/OnboardingModal';
@@ -9,15 +9,17 @@ import { AccreditedDirectory } from './components/AccreditedDirectory';
 import { EscrowMarketplace } from './components/EscrowMarketplace';
 import { SettlementConcierge } from './components/SettlementConcierge';
 import { AiMigrationCoach } from './components/AiMigrationCoach';
-import { SystemBlueprint } from './components/SystemBlueprint';
 import { TutorialsSection } from './components/TutorialsSection';
 import { LuxembourgBlog } from './components/LuxembourgBlog';
+import { AboutPage } from './components/AboutPage';
+import { ContactPage } from './components/ContactPage';
 import { WalkthroughWidget } from './components/WalkthroughWidget';
 import { AttorneyOnboardingModal } from './components/AttorneyOnboardingModal';
 import { UnifiedPartnerModal } from './components/UnifiedPartnerModal';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { useAuth } from './AuthContext';
-import { 
-  getUserProfileFromFirestore, 
+import {
+  getUserProfileFromFirestore,
   saveUserProfileToFirestore,
   getUserDocumentsFromFirestore,
   saveDocumentToFirestore,
@@ -34,27 +36,32 @@ import {
   updateEmployerApplicationStatusInFirestore
 } from './firestoreService';
 
-import { 
-  DEFAULT_USER_PROFILE, 
-  INITIAL_VISA_PATHWAYS, 
-  INITIAL_UNIVERSITIES, 
-  INITIAL_SPONSORING_EMPLOYERS, 
-  INITIAL_IMMIGRATION_EXPERTS, 
-  INITIAL_ESCROW_CONTRACTS, 
-  INITIAL_DOCUMENTS, 
-  SETTLEMENT_GUIDES 
+import {
+  DEFAULT_USER_PROFILE,
+  INITIAL_VISA_PATHWAYS,
+  INITIAL_UNIVERSITIES,
+  INITIAL_SPONSORING_EMPLOYERS,
+  INITIAL_IMMIGRATION_EXPERTS,
+  INITIAL_ESCROW_CONTRACTS,
+  INITIAL_DOCUMENTS,
+  SETTLEMENT_GUIDES
 } from './data/mockDatabase';
-import { 
-  detectOriginFromUrl, 
-  getOriginCountry, 
-  convertLocalToUSD 
+import {
+  detectOriginFromUrl,
+  getOriginCountry,
+  convertLocalToUSD
 } from './data/originCountries';
+import {
+  STANDARD_DISCLAIMER,
+  validateProfileCompleteness,
+  evaluateAllRoutesForProfile,
+  getCountryChartSummaries
+} from './utils/immigrationRulesEngine';
 
-import { 
-  RelocationProfile, 
-  VisaPathway, 
-  DocumentRecord, 
-  EscrowContract, 
+import {
+  RelocationProfile,
+  DocumentRecord,
+  EscrowContract,
   ImmigrationExpert,
   AttorneyApplication,
   UniversityApplication,
@@ -62,80 +69,6 @@ import {
   UniversityInstitution,
   SponsoringEmployer
 } from './types';
-
-const INITIAL_ATTORNEY_APPLICATIONS: AttorneyApplication[] = [
-  {
-    id: 'attorney_app_sra_vance',
-    fullName: 'Adv. Marcus Vance, LL.M.',
-    lawFirm: 'Vance & Partners Global Mobility Law LLP',
-    email: 'm.vance@vancelaw.co.uk',
-    phone: '+44 20 7946 0912',
-    countryFocus: ['GBR', 'CAN', 'DEU'],
-    barAssociation: 'Solicitors Regulation Authority (SRA ID - United Kingdom)',
-    licenseNumber: 'SRA ID 849201',
-    yearsInPractice: 11,
-    insuranceProvider: 'Travelers Europe / LawPRO',
-    insurancePolicyNumber: 'POL-VNC-2026-88194',
-    insuranceCoverageUSD: 2500000,
-    insuranceDocFileName: 'SRA_Indemnity_Certificate_2026.pdf',
-    insuranceDocVerified: true,
-    stripeConnectAccountId: 'acct_1N9VANCE_ACTIVE',
-    stripeConnectStatus: 'VERIFIED_ACTIVE',
-    bankPayoutDetails: {
-      accountHolderName: 'Vance & Partners Client Trust Account',
-      bankName: 'Barclays Corporate Bank London',
-      routingOrIban: 'GB29 BARC 2000 0087 6543 21',
-      payoutCurrency: 'GBP'
-    },
-    hourlyRateUSD: 280,
-    consultationFeeUSD: 150,
-    specialties: [
-      'UK Skilled Worker & Global Talent',
-      'Canada Express Entry & PNP',
-      'Germany Chancenkarte & Blue Card'
-    ],
-    serviceTiers: [
-      {
-        id: 'tier-vnc-1',
-        name: 'Initial Strategy & Dossier Audit',
-        priceUSD: 350,
-        turnaroundDays: 3,
-        description: 'Comprehensive assessment of eligibility, points matrix breakdown, and credential pre-check.',
-        deliverables: [
-          'Written Strategic Pathway Memorandum',
-          'Credential & Proof-of-Funds Deficit Audit',
-          '45-Min Video Consultation with Licensed Counsel'
-        ]
-      },
-      {
-        id: 'tier-vnc-2',
-        name: 'Full Representation & Application Filing',
-        priceUSD: 2400,
-        turnaroundDays: 14,
-        description: 'Complete legal representation from documentation review to formal submission.',
-        deliverables: [
-          'Official Lawyer Representation Filing (IMM 5476 / Power of Attorney)',
-          'Legal Submission Letter with Case Law Citations',
-          'Document Dossier Assembly & Embassy Verification'
-        ]
-      },
-      {
-        id: 'tier-vnc-3',
-        name: 'Priority Fast-Track & Appeal Defense',
-        priceUSD: 4500,
-        turnaroundDays: 7,
-        description: 'Expedited processing, procedural fairness letter response, or formal tribunal appeal defense.',
-        deliverables: [
-          '72-Hour Response to Procedural Fairness Letters (PFL)',
-          'Administrative Review & Judicial Appeals Brief',
-          'Senior Partner Case Lead & 24/7 Priority Hotline'
-        ]
-      }
-    ],
-    status: 'PENDING_REVIEW',
-    submittedAt: new Date().toISOString()
-  }
-];
 
 export default function App() {
   const { user } = useAuth();
@@ -152,13 +85,19 @@ export default function App() {
               ...parsed,
               nationality: urlOrigin.code,
               localCurrency: urlOrigin.currency,
-              proofOfFundsLocal: parsed.localCurrency === urlOrigin.currency ? parsed.proofOfFundsLocal : urlOrigin.defaultPoFLocal,
-              proofOfFundsUSD: parsed.localCurrency === urlOrigin.currency ? parsed.proofOfFundsUSD : urlOrigin.defaultPoFUSD
+              proofOfFundsLocal:
+                parsed.localCurrency === urlOrigin.currency
+                  ? parsed.proofOfFundsLocal
+                  : urlOrigin.defaultPoFLocal,
+              proofOfFundsUSD:
+                parsed.localCurrency === urlOrigin.currency
+                  ? parsed.proofOfFundsUSD
+                  : urlOrigin.defaultPoFUSD
             };
           }
           return parsed;
         }
-      } catch (e) {}
+      } catch {}
     }
     if (urlOrigin) {
       return {
@@ -171,25 +110,53 @@ export default function App() {
     }
     return DEFAULT_USER_PROFILE;
   });
+
   const [selectedCountryFilter, setSelectedCountryFilter] = useState<string>('ALL');
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
   const [isAttorneyModalOpen, setIsAttorneyModalOpen] = useState(false);
   const [isPartnerModalOpen, setIsPartnerModalOpen] = useState(false);
   const [partnerModalInitialTab, setPartnerModalInitialTab] = useState<'ATTORNEY' | 'UNIVERSITY' | 'EMPLOYER'>('UNIVERSITY');
+  const [cachedThresholds, setCachedThresholds] = useState<Record<string, any> | undefined>(undefined);
 
-  // Dynamic Data State
-  const [pathways, setPathways] = useState<VisaPathway[]>(INITIAL_VISA_PATHWAYS);
+  // State backed by single source of truth
   const [documents, setDocuments] = useState<DocumentRecord[]>(INITIAL_DOCUMENTS);
   const [contracts, setContracts] = useState<EscrowContract[]>(INITIAL_ESCROW_CONTRACTS);
   const [experts, setExperts] = useState<ImmigrationExpert[]>(INITIAL_IMMIGRATION_EXPERTS);
-  const [attorneyApplications, setAttorneyApplications] = useState<AttorneyApplication[]>(INITIAL_ATTORNEY_APPLICATIONS);
+  const [attorneyApplications, setAttorneyApplications] = useState<AttorneyApplication[]>([]);
   const [universityApplications, setUniversityApplications] = useState<UniversityApplication[]>([]);
   const [employerApplications, setEmployerApplications] = useState<EmployerApplication[]>([]);
   const [universitiesList, setUniversitiesList] = useState<UniversityInstitution[]>(INITIAL_UNIVERSITIES);
   const [employersList, setEmployersList] = useState<SponsoringEmployer[]>(INITIAL_SPONSORING_EMPLOYERS);
   const [selectedExpertToBook, setSelectedExpertToBook] = useState<ImmigrationExpert | null>(null);
 
-  // Load user data & partner applications from Firestore
+  // Fetch cached official thresholds from server
+  useEffect(() => {
+    let mounted = true;
+    fetch('/api/visa/cached-thresholds')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (mounted && data?.thresholds) {
+          setCachedThresholds(data.thresholds);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Single source of truth evaluation for all 13 routes & 10-country chart
+  const profileCompleteness = useMemo(() => validateProfileCompleteness(userProfile), [userProfile]);
+  const evaluatedPathways = useMemo(
+    () => evaluateAllRoutesForProfile(userProfile, INITIAL_VISA_PATHWAYS, cachedThresholds),
+    [userProfile, cachedThresholds]
+  );
+  const countryChartSummaries = useMemo(
+    () => getCountryChartSummaries(evaluatedPathways),
+    [evaluatedPathways]
+  );
+
+  // Load partner applications from Firestore
   useEffect(() => {
     async function loadApplications() {
       try {
@@ -199,42 +166,23 @@ export default function App() {
           getEmployerApplicationsFromFirestore()
         ]);
 
-        if (cloudAttorneys && cloudAttorneys.length > 0) {
-          setAttorneyApplications(prev => {
-            const map = new Map<string, AttorneyApplication>();
-            prev.forEach(a => map.set(a.id, a));
-            cloudAttorneys.forEach(a => map.set(a.id, a));
-            return Array.from(map.values());
-          });
-        }
-
-        if (cloudUnis && cloudUnis.length > 0) {
-          setUniversityApplications(cloudUnis);
-        }
-
-        if (cloudEmps && cloudEmps.length > 0) {
-          setEmployerApplications(cloudEmps);
-        }
-      } catch (e) {
-        console.log('Partner applications cloud hydration info:', e);
-      }
+        if (cloudAttorneys?.length) setAttorneyApplications(cloudAttorneys);
+        if (cloudUnis?.length) setUniversityApplications(cloudUnis);
+        if (cloudEmps?.length) setEmployerApplications(cloudEmps);
+      } catch {}
     }
     loadApplications();
   }, []);
 
-  // Load user data from Firestore when user signs in
+  // Load user data from Firestore on sign-in
   useEffect(() => {
     if (!user) return;
-
     async function loadCloudData() {
       try {
-        // 1. Fetch Profile
         const cloudProfile = await getUserProfileFromFirestore(user!.uid);
         if (cloudProfile) {
           setUserProfile(cloudProfile);
-          recalculatePathways(cloudProfile);
         } else {
-          // Initialize user profile in Firestore
           const initial = {
             ...userProfile,
             email: user!.email || userProfile.email,
@@ -245,138 +193,110 @@ export default function App() {
           await saveUserProfileToFirestore(user!.uid, initial);
         }
 
-        // 2. Fetch Documents
         const cloudDocs = await getUserDocumentsFromFirestore(user!.uid);
-        if (cloudDocs && cloudDocs.length > 0) {
-          setDocuments(cloudDocs);
-        }
+        if (cloudDocs?.length) setDocuments(cloudDocs);
 
-        // 3. Fetch Contracts
         const cloudContracts = await getUserEscrowContractsFromFirestore(user!.uid);
-        if (cloudContracts && cloudContracts.length > 0) {
-          setContracts(cloudContracts);
-        }
+        if (cloudContracts?.length) setContracts(cloudContracts);
       } catch (err) {
-        console.error('Error hydrating data from Cloud Firestore:', err);
+        console.error('Could not load saved profile:', err);
       }
     }
-
     loadCloudData();
   }, [user]);
 
-  const recalculatePathways = (profile: RelocationProfile) => {
-    const updatedPathways = pathways.map(p => {
-      let score = p.feasibilityScore;
-      if (profile.proofOfFundsUSD >= p.minFundsRequiredUSD) {
-        score = Math.min(98, score + 4);
-      } else {
-        score = Math.max(35, score - 20);
-      }
-      return { ...p, feasibilityScore: score };
-    });
-    setPathways(updatedPathways);
-  };
-
-  // Profile save callback
   const handleSaveProfile = async (updatedProfile: RelocationProfile) => {
     setUserProfile(updatedProfile);
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem('reloka_profile', JSON.stringify(updatedProfile));
-      } catch (e) {}
+      } catch {}
     }
-
-    // Sync with Firestore if authenticated
     if (user) {
       try {
         await saveUserProfileToFirestore(user.uid, updatedProfile);
-      } catch (err) {
-        console.error('Failed to sync updated profile to Firestore:', err);
-      }
+      } catch {}
     }
-
-    recalculatePathways(updatedProfile);
   };
 
-  // Origin country quick switch handler
   const handleUpdateOriginCountry = (originCode: string) => {
     const origin = getOriginCountry(originCode);
     const updated: RelocationProfile = {
       ...userProfile,
       nationality: origin.code,
       localCurrency: origin.currency,
-      proofOfFundsLocal: userProfile.localCurrency !== origin.currency ? origin.defaultPoFLocal : userProfile.proofOfFundsLocal,
-      proofOfFundsUSD: userProfile.localCurrency !== origin.currency ? origin.defaultPoFUSD : convertLocalToUSD(userProfile.proofOfFundsLocal, origin.currency),
+      proofOfFundsLocal:
+        userProfile.localCurrency !== origin.currency
+          ? origin.defaultPoFLocal
+          : userProfile.proofOfFundsLocal,
+      proofOfFundsUSD:
+        userProfile.localCurrency !== origin.currency
+          ? origin.defaultPoFUSD
+          : convertLocalToUSD(userProfile.proofOfFundsLocal || 0, origin.currency),
       updatedAt: new Date().toISOString()
     };
     handleSaveProfile(updated);
   };
 
-  // Add document handler
   const handleAddDocument = async (newDoc: DocumentRecord) => {
-    setDocuments(prev => [newDoc, ...prev]);
-
+    setDocuments((prev) => [newDoc, ...prev]);
     if (user) {
       try {
         await saveDocumentToFirestore(user.uid, newDoc);
-      } catch (err) {
-        console.error('Failed to sync new document to Firestore:', err);
-      }
+      } catch {}
     }
   };
 
-  // Expert booking handler
+  const handleToggleDocumentCheck = async (docId: string) => {
+    setDocuments((prev) =>
+      prev.map((d) => {
+        if (d.id !== docId) return d;
+        const nextChecked = !d.userChecked;
+        const nextStatus: DocumentRecord['status'] = nextChecked
+          ? 'CHECKED_BY_YOU'
+          : d.fileName
+          ? 'UPLOADED'
+          : 'NEEDS_INFO';
+        return { ...d, userChecked: nextChecked, status: nextStatus };
+      })
+    );
+  };
+
   const handleBookExpertFromDirectory = (expert: ImmigrationExpert) => {
     setSelectedExpertToBook(expert);
     setActiveTab('escrow');
   };
 
-  // Escrow handlers
   const handleUpdateContract = async (updatedContract: EscrowContract) => {
-    setContracts(prev => prev.map(c => c.id === updatedContract.id ? updatedContract : c));
-
+    setContracts((prev) => prev.map((c) => (c.id === updatedContract.id ? updatedContract : c)));
     if (user) {
       try {
         await saveEscrowContractToFirestore(user.uid, updatedContract);
-      } catch (err) {
-        console.error('Failed to sync updated contract to Firestore:', err);
-      }
+      } catch {}
     }
   };
 
   const handleAddNewContract = async (newContract: EscrowContract) => {
-    setContracts(prev => [newContract, ...prev]);
-
+    setContracts((prev) => [newContract, ...prev]);
     if (user) {
       try {
         await saveEscrowContractToFirestore(user.uid, newContract);
-      } catch (err) {
-        console.error('Failed to save new escrow contract to Firestore:', err);
-      }
+      } catch {}
     }
   };
 
-  // Attorney Application Handlers
   const handleAttorneyApplicationSubmitted = async (app: AttorneyApplication) => {
-    setAttorneyApplications(prev => [app, ...prev.filter(a => a.id !== app.id)]);
-
+    setAttorneyApplications((prev) => [app, ...prev.filter((a) => a.id !== app.id)]);
     try {
-      // Call backend API
       await fetch('/api/attorneys/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(app)
       });
-    } catch (e) {
-      console.log('Attorney backend register info:', e);
-    }
-
+    } catch {}
     try {
-      // Persist to Cloud Firestore
       await saveAttorneyApplicationToFirestore(app);
-    } catch (e) {
-      console.error('Failed to save attorney application to Firestore:', e);
-    }
+    } catch {}
   };
 
   const handleAttorneyApplicationApproved = async (app: AttorneyApplication) => {
@@ -385,67 +305,46 @@ export default function App() {
       status: 'APPROVED_PUBLISHED',
       approvedAt: new Date().toISOString()
     };
-
-    setAttorneyApplications(prev => 
-      prev.map(a => a.id === app.id ? updatedApp : a)
-    );
-
+    setAttorneyApplications((prev) => prev.map((a) => (a.id === app.id ? updatedApp : a)));
     try {
-      // Call backend API
       await fetch('/api/attorneys/admin/approve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ applicationId: app.id })
       });
-    } catch (e) {
-      console.log('Attorney backend approve info:', e);
-    }
-
+    } catch {}
     try {
-      // Update in Cloud Firestore
       await updateAttorneyApplicationStatusInFirestore(app.id, 'APPROVED_PUBLISHED');
-    } catch (e) {
-      console.error('Failed to update attorney status in Firestore:', e);
-    }
-
-    // Convert approved application to live published expert in directory
+    } catch {}
     const newExpert: ImmigrationExpert = {
       id: `exp_${app.id}`,
       name: app.fullName,
-      title: `${app.lawFirm} (${app.barAssociation.split('(')[0].trim()})`,
+      title: `${app.lawFirm}`,
       licenseNumber: app.licenseNumber,
-      accreditationBody: app.barAssociation.includes('(') ? app.barAssociation.split('(')[1].replace(')', '').trim() : 'Verified Bar Counsel',
+      accreditationBody: app.barAssociation,
       countryFocus: app.countryFocus,
-      rating: 5.0,
-      reviewsCount: 1,
+      rating: 0,
+      reviewsCount: 0,
       hourlyRateUSD: app.hourlyRateUSD,
       consultationFeeUSD: app.consultationFeeUSD,
       specialties: app.specialties,
-      escrowServicesOffered: app.serviceTiers.map(t => `${t.name} ($${t.priceUSD})`)
+      escrowServicesOffered: app.serviceTiers.map((tier) => `${tier.name} ($${tier.priceUSD})`)
     };
-
-    setExperts(prev => [newExpert, ...prev.filter(e => e.id !== newExpert.id)]);
+    setExperts((prev) => [newExpert, ...prev.filter((e) => e.id !== newExpert.id)]);
   };
 
-  // University Application Handlers
   const handleUniversityApplicationSubmitted = async (app: UniversityApplication) => {
-    setUniversityApplications(prev => [app, ...prev]);
-
+    setUniversityApplications((prev) => [app, ...prev]);
     try {
       await fetch('/api/universities/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(app)
       });
-    } catch (e) {
-      console.log('University backend register info:', e);
-    }
-
+    } catch {}
     try {
       await saveUniversityApplicationToFirestore(app);
-    } catch (e) {
-      console.error('Failed to save university application to Firestore:', e);
-    }
+    } catch {}
   };
 
   const handleUniversityApplicationApproved = async (app: UniversityApplication) => {
@@ -454,28 +353,17 @@ export default function App() {
       status: 'APPROVED_PUBLISHED',
       approvedAt: new Date().toISOString()
     };
-
-    setUniversityApplications(prev => 
-      prev.map(u => u.id === app.id ? updatedApp : u)
-    );
-
+    setUniversityApplications((prev) => prev.map((u) => (u.id === app.id ? updatedApp : u)));
     try {
       await fetch('/api/universities/admin/approve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ applicationId: app.id })
       });
-    } catch (e) {
-      console.log('University backend approve info:', e);
-    }
-
+    } catch {}
     try {
       await updateUniversityApplicationStatusInFirestore(app.id, 'APPROVED_PUBLISHED');
-    } catch (e) {
-      console.error('Failed to update university status in Firestore:', e);
-    }
-
-    // Convert approved application to live published university in directory
+    } catch {}
     const newUni: UniversityInstitution = {
       id: `uni_${app.id}`,
       name: app.institutionName,
@@ -490,29 +378,21 @@ export default function App() {
       intakeMonths: app.intakeMonths,
       accreditedStatus: true
     };
-
-    setUniversitiesList(prev => [newUni, ...prev.filter(u => u.id !== newUni.id)]);
+    setUniversitiesList((prev) => [newUni, ...prev.filter((u) => u.id !== newUni.id)]);
   };
 
-  // Employer Application Handlers
   const handleEmployerApplicationSubmitted = async (app: EmployerApplication) => {
-    setEmployerApplications(prev => [app, ...prev]);
-
+    setEmployerApplications((prev) => [app, ...prev]);
     try {
       await fetch('/api/employers/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(app)
       });
-    } catch (e) {
-      console.log('Employer backend register info:', e);
-    }
-
+    } catch {}
     try {
       await saveEmployerApplicationToFirestore(app);
-    } catch (e) {
-      console.error('Failed to save employer application to Firestore:', e);
-    }
+    } catch {}
   };
 
   const handleEmployerApplicationApproved = async (app: EmployerApplication) => {
@@ -521,28 +401,17 @@ export default function App() {
       status: 'APPROVED_PUBLISHED',
       approvedAt: new Date().toISOString()
     };
-
-    setEmployerApplications(prev => 
-      prev.map(e => e.id === app.id ? updatedApp : e)
-    );
-
+    setEmployerApplications((prev) => prev.map((e) => (e.id === app.id ? updatedApp : e)));
     try {
       await fetch('/api/employers/admin/approve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ applicationId: app.id })
       });
-    } catch (e) {
-      console.log('Employer backend approve info:', e);
-    }
-
+    } catch {}
     try {
       await updateEmployerApplicationStatusInFirestore(app.id, 'APPROVED_PUBLISHED');
-    } catch (e) {
-      console.error('Failed to update employer status in Firestore:', e);
-    }
-
-    // Convert approved application to live published employer in directory
+    } catch {}
     const newEmp: SponsoringEmployer = {
       id: `emp_${app.id}`,
       companyName: app.companyName,
@@ -555,20 +424,15 @@ export default function App() {
       salaryRangeUSD: app.featuredJobSalaryUSD,
       eorPartner: app.eorPartner
     };
-
-    setEmployersList(prev => [newEmp, ...prev.filter(e => e.id !== newEmp.id)]);
+    setEmployersList((prev) => [newEmp, ...prev.filter((e) => e.id !== newEmp.id)]);
   };
 
-  const pendingAttorneyApps = attorneyApplications.filter(a => a.status === 'PENDING_REVIEW');
-  const approvedAttorneyApps = attorneyApplications.filter(a => a.status === 'APPROVED_PUBLISHED');
-
-  const pendingUniversityApps = universityApplications.filter(u => u.status === 'PENDING_REVIEW');
-  const approvedUniversityApps = universityApplications.filter(u => u.status === 'APPROVED_PUBLISHED');
-
-  const pendingEmployerApps = employerApplications.filter(e => e.status === 'PENDING_REVIEW');
-  const approvedEmployerApps = employerApplications.filter(e => e.status === 'APPROVED_PUBLISHED');
-
-  const totalPendingPartners = pendingAttorneyApps.length + pendingUniversityApps.length + pendingEmployerApps.length;
+  const pendingAttorneyApps = attorneyApplications.filter((a) => a.status === 'PENDING_REVIEW');
+  const approvedAttorneyApps = attorneyApplications.filter((a) => a.status === 'APPROVED_PUBLISHED');
+  const pendingUniversityApps = universityApplications.filter((u) => u.status === 'PENDING_REVIEW');
+  const approvedUniversityApps = universityApplications.filter((u) => u.status === 'APPROVED_PUBLISHED');
+  const pendingEmployerApps = employerApplications.filter((e) => e.status === 'PENDING_REVIEW');
+  const approvedEmployerApps = employerApplications.filter((e) => e.status === 'APPROVED_PUBLISHED');
 
   const openPartnerPortal = (tab: 'UNIVERSITY' | 'EMPLOYER' | 'ATTORNEY' = 'UNIVERSITY') => {
     setPartnerModalInitialTab(tab);
@@ -576,37 +440,37 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased selection:bg-blue-600 selection:text-white transition-colors duration-200">
-      {/* Navbar & Header */}
+    <div className="min-h-screen overflow-x-hidden bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased selection:bg-blue-600 selection:text-white transition-colors duration-200">
       <Navbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         userProfile={userProfile}
         onOpenOnboarding={() => setIsOnboardingOpen(true)}
-        onOpenAttorneyPortal={() => openPartnerPortal('ATTORNEY')}
-        onOpenPartnerPortal={openPartnerPortal}
         onUpdateOriginCountry={handleUpdateOriginCountry}
-        pendingApplicationsCount={totalPendingPartners}
         selectedCountryFilter={selectedCountryFilter}
         setSelectedCountryFilter={setSelectedCountryFilter}
       />
 
-      {/* Main Content Area */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 pt-6 min-h-[75vh]">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pb-16 pt-4 sm:pt-6 min-h-[75vh]">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.16 }}
           >
             {activeTab === 'eligibility' && (
               <EligibilityEngine
                 userProfile={userProfile}
-                pathways={pathways}
+                pathways={evaluatedPathways}
+                countrySummaries={countryChartSummaries}
+                profileCompleteness={profileCompleteness}
                 documents={documents}
                 selectedCountryFilter={selectedCountryFilter}
+                cachedThresholds={cachedThresholds}
+                onCachedThresholdsUpdate={setCachedThresholds}
+                onOpenProfile={() => setIsOnboardingOpen(true)}
               />
             )}
 
@@ -626,6 +490,7 @@ export default function App() {
                 userProfile={userProfile}
                 documents={documents}
                 onAddDocument={handleAddDocument}
+                onToggleCheck={handleToggleDocumentCheck}
                 onUpdateProfile={handleSaveProfile}
               />
             )}
@@ -674,18 +539,19 @@ export default function App() {
               />
             )}
 
-            {activeTab === 'tutorials' && (
-              <TutorialsSection />
+            {activeTab === 'tutorials' && <TutorialsSection />}
+
+            {activeTab === 'about' && (
+              <AboutPage
+                onNavigate={(tab) => setActiveTab(tab)}
+              />
             )}
 
-            {activeTab === 'system' && (
-              <SystemBlueprint />
-            )}
+            {activeTab === 'contact' && <ContactPage />}
           </motion.div>
         </AnimatePresence>
       </main>
 
-      {/* Unified Partner Portal (Universities, Employers & Certified Legal Counsel) */}
       <UnifiedPartnerModal
         isOpen={isPartnerModalOpen}
         onClose={() => setIsPartnerModalOpen(false)}
@@ -705,7 +571,6 @@ export default function App() {
         currentUserEmail={user?.email || userProfile.email}
       />
 
-      {/* Direct Lawyer Portal & Attorney Onboarding Modal */}
       <AttorneyOnboardingModal
         isOpen={isAttorneyModalOpen}
         onClose={() => setIsAttorneyModalOpen(false)}
@@ -716,7 +581,6 @@ export default function App() {
         currentUserEmail={user?.email || userProfile.email}
       />
 
-      {/* Onboarding / Profile Drawer Modal */}
       <OnboardingModal
         isOpen={isOnboardingOpen}
         onClose={() => setIsOnboardingOpen(false)}
@@ -724,21 +588,42 @@ export default function App() {
         onSaveProfile={handleSaveProfile}
       />
 
-      {/* Interactive Walkthrough Tour Widget */}
-      <WalkthroughWidget
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-      />
+      <WalkthroughWidget activeTab={activeTab} setActiveTab={setActiveTab} />
+      <OfflineIndicator />
 
-      {/* Footer */}
-      <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-8 text-xs text-slate-500 dark:text-slate-400">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div>
-            <p className="font-bold text-slate-800 dark:text-slate-200">RELOKA Platform Engine © 2026</p>
-            <p className="text-[11px] mt-0.5 font-medium">AI-Native Global Migration, Mobility & Placement Engine</p>
+      <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-8 text-sm text-slate-600 dark:text-slate-400">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <p className="font-bold text-slate-900 dark:text-white text-base">Reloka © 2026</p>
+              <p className="text-sm mt-0.5">Simple immigration and visa information guide</p>
+            </div>
+            <div className="flex flex-wrap gap-4">
+              <button
+                type="button"
+                onClick={() => setActiveTab('eligibility')}
+                className="min-h-[44px] text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-blue-600 cursor-pointer"
+              >
+                Check Eligibility
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('about')}
+                className="min-h-[44px] text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-blue-600 cursor-pointer"
+              >
+                About
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('contact')}
+                className="min-h-[44px] text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-blue-600 cursor-pointer"
+              >
+                Contact
+              </button>
+            </div>
           </div>
-          <p className="text-right max-w-md text-[10px] text-slate-400 dark:text-slate-500 font-medium">
-            Reloka is an informational software platform, not a law firm. Final visa decisions rest solely with sovereign government authorities.
+          <p className="text-sm text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800 pt-4 leading-relaxed">
+            {STANDARD_DISCLAIMER}
           </p>
         </div>
       </footer>

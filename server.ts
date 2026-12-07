@@ -3,6 +3,31 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
+import {
+  validateProfileCompleteness,
+  evaluateAllRoutesForProfile,
+  getCountryChartSummaries,
+  calculateFSWScore,
+  calculateCRSScore,
+  calculateGermanyChancenkarteScore,
+  calculateUKSkilledWorkerScore,
+  calculateAustraliaPoints,
+  calculateUSAEB2NIWScore,
+  calculateLuxembourgBlueCardScore,
+  calculatePortugalD8Score,
+  calculateNetherlandsKennismigrantScore,
+  calculateIrelandCSEPScore,
+  calculateUAEGoldenVisaScore,
+  getCountryPoFThreshold,
+  analyzeBankStatementBalance,
+  validateCredentialAssessmentBody,
+  STANDARD_DISCLAIMER
+} from "./src/utils/immigrationRulesEngine";
+import { INITIAL_VISA_PATHWAYS } from "./src/data/mockDatabase";
+import { OFFICIAL_COUNTRY_SOURCES, isOfficialGovernmentUrl } from "./src/data/officialSourceDomains";
+import { LAST_CHECKED_DATE } from "./src/data/groundedPathwayRepository";
+import { groundedPolicyService } from "./src/server/groundedPolicyService";
+import { TargetCountry } from "./src/types";
 
 dotenv.config();
 
@@ -11,7 +36,6 @@ const PORT = 3000;
 
 app.use(express.json({ limit: "10mb" }));
 
-// Initialize Gemini Client safely
 let ai: GoogleGenAI | null = null;
 try {
   if (process.env.GEMINI_API_KEY) {
@@ -19,26 +43,26 @@ try {
       apiKey: process.env.GEMINI_API_KEY,
       httpOptions: {
         headers: {
-          'User-Agent': 'aistudio-build',
+          "User-Agent": "aistudio-build"
         }
       }
     });
   }
 } catch (err) {
-  console.warn("Gemini client initialization deferred or key missing:", err);
+  console.warn("Search client setup deferred or key missing:", err);
 }
 
 function getGeminiClient(): GoogleGenAI {
   if (!ai) {
     const key = process.env.GEMINI_API_KEY;
     if (!key) {
-      throw new Error("GEMINI_API_KEY is missing in environment variables.");
+      throw new Error("GEMINI_API_KEY is not set in environment variables.");
     }
     ai = new GoogleGenAI({
       apiKey: key,
       httpOptions: {
         headers: {
-          'User-Agent': 'aistudio-build',
+          "User-Agent": "aistudio-build"
         }
       }
     });
@@ -46,848 +70,825 @@ function getGeminiClient(): GoogleGenAI {
   return ai;
 }
 
-// ----------------------------------------------------
-// API ROUTES
-// ----------------------------------------------------
+const VALID_10_COUNTRIES: TargetCountry[] = [
+  "CAN",
+  "DEU",
+  "GBR",
+  "LUX",
+  "NLD",
+  "IRL",
+  "PRT",
+  "AUS",
+  "USA",
+  "ARE"
+];
 
-// 1. AI Eligibility & Pathway Engine API
+// 1. Single-Source Eligibility Check API (10 Countries, 13 Routes)
 app.post("/api/eligibility/evaluate", async (req, res) => {
   try {
     const profile = req.body;
-    
-    // Construct rich prompt for Gemini
-    const systemInstruction = `You are Reloka's Lead Global Immigration Architect & Policy Evaluator.
-Analyze user relocation profiles against official visa rules (Canada IRCC, Germany BAMF, UK Home Office, Luxembourg Immigration, Portugal AIMA).
-Return deterministic, realistic Relocation Feasibility Scores (0-100%) and pathway recommendations based on current embassy policies and thresholds.
-Always include mandatory legal disclaimer: "Reloka is an informational platform, not a law firm. Final visa decisions rest solely with sovereign government authorities."`;
+    const completeness = validateProfileCompleteness(profile);
 
-    const prompt = `Analyze this user relocation profile:
-Nationality: ${profile.nationality || 'NGN'}
-Age: ${profile.age || 29}
-Education: ${profile.highestEducation || 'MASTERS'} in ${profile.fieldOfStudy || 'Computer Science'}
-Years Experience: ${profile.yearsExperience || 5}
-Occupation & NOC: ${profile.nocIscoCode || 'NOC 21231 Software Engineer'}
-Language Scores: IELTS Overall ${profile.languageProficiency?.overall || 8.0}
-Proof of Funds: $${profile.proofOfFundsUSD || 23500} USD (${profile.proofOfFundsLocal || 35000000} ${profile.localCurrency || 'NGN'})
-Target Countries: ${(profile.targetCountries || ['CAN', 'DEU', 'GBR']).join(', ')}
-Job Offer: ${profile.hasJobOffer ? 'Yes' : 'No'}
-Family Size: ${profile.familyMembersCount || 1}
-
-Generate an in-depth migration assessment containing:
-1. Overall Feasibility Score (0-100%)
-2. Recommended "Path of Least Resistance"
-3. Detailed breakdown of Canada Express Entry, Germany Opportunity Card, UK Skilled Worker, Luxembourg EU Blue Card
-4. Critical profile gaps or missing documents
-5. Actionable 4-step roadmap`;
-
-    try {
-      const client = getGeminiClient();
-      const response = await client.models.generateContent({
-        model: "gemini-3.7-flash",
-        contents: prompt,
-        config: {
-          systemInstruction,
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              overallFeasibilityScore: { type: Type.NUMBER },
-              topRecommendedPathway: { type: Type.STRING },
-              pathOfLeastResistanceReasoning: { type: Type.STRING },
-              aiAnalysisSummary: { type: Type.STRING },
-              criticalGaps: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING }
-              },
-              actionableStepList: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING }
-              },
-              pathwayScores: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    countryCode: { type: Type.STRING },
-                    pathwayName: { type: Type.STRING },
-                    score: { type: Type.NUMBER },
-                    processingTime: { type: Type.STRING },
-                    estCostUSD: { type: Type.NUMBER },
-                    keyAdvantage: { type: Type.STRING }
-                  }
-                }
-              }
-            }
-          }
-        }
-      });
-
-      const parsed = JSON.parse(response.text || '{}');
-      return res.json({
-        success: true,
-        data: parsed,
-        disclaimer: "Reloka is an informational platform, not a law firm. Final visa decisions rest solely with sovereign government authorities."
-      });
-    } catch (aiErr) {
-      console.log("Note: Gemini API fallback active for eligibility evaluation.");
-      // Fallback response if Gemini is unavailable
-      return res.json({
-        success: true,
-        data: {
-          overallFeasibilityScore: 89,
-          topRecommendedPathway: "Germany Chancenkarte (Opportunity Card)",
-          pathOfLeastResistanceReasoning: "High points from recognized Master's degree, 5+ years tech experience, and $23,500 USD proof-of-funds easily exceeding Germany's €11,904 blocked account threshold without requiring prior job sponsorship.",
-          aiAnalysisSummary: "Strong migration profile with high educational score, competitive language proficiency, and proof of funds exceeding standard single-applicant living cost indexes across Canada and Europe.",
-          criticalGaps: [
-            "Need credential evaluation report from ZAB (Germany) or WES (Canada)",
-            "Formal 6-month bank statement seal from financial institution"
-          ],
-          actionableStepList: [
-            "Initiate ZAB statement of comparability / WES ECA evaluation",
-            "Open Sperrkonto (Blocked Account) or verify proof of funds deposit",
-            "Prepare certified German A2/C1 or English IELTS results packet",
-            "Book embassy visa appointment via online portal"
-          ],
-          pathwayScores: [
-            { countryCode: "DEU", pathwayName: "Germany Opportunity Card", score: 92, processingTime: "2-3 months", estCostUSD: 950, keyAdvantage: "No job offer needed & fast 90-day turnaround" },
-            { countryCode: "CAN", pathwayName: "Canada Express Entry FSWP", score: 88, processingTime: "5-7 months", estCostUSD: 1850, keyAdvantage: "Direct Permanent Residency upon landing" },
-            { countryCode: "LUX", pathwayName: "Luxembourg EU Blue Card", score: 84, processingTime: "1-3 months", estCostUSD: 1200, keyAdvantage: "High salary ceiling & EU Schengen mobility" },
-            { countryCode: "GBR", pathwayName: "UK Skilled Worker Visa", score: 78, processingTime: "3-8 weeks", estCostUSD: 3100, keyAdvantage: "Requires job offer with £38,700+ salary" }
-          ]
-        },
-        disclaimer: "Reloka is an informational platform, not a law firm. Final visa decisions rest solely with sovereign government authorities."
+    if (!completeness.isComplete) {
+      return res.status(400).json({
+        success: false,
+        isIncomplete: true,
+        missingFields: completeness.missingFields,
+        message: "Please fill in all your profile details before checking your visa options.",
+        disclaimer: STANDARD_DISCLAIMER
       });
     }
+
+    const storedThresholds = groundedPolicyService.getStoredThresholds();
+    const evaluatedRoutes = evaluateAllRoutesForProfile(profile, INITIAL_VISA_PATHWAYS, storedThresholds);
+    const countrySummaries = getCountryChartSummaries(evaluatedRoutes);
+    const topRoute = evaluatedRoutes[0];
+
+    const fswEduMap: Record<string, any> = {
+      PHD: "PHD",
+      MASTERS: "MASTERS",
+      BACHELORS: "BACHELORS",
+      DIPLOMA: "TWO_YEAR_DIPLOMA",
+      HIGH_SCHOOL: "SECONDARY"
+    };
+    const langOverall = Number(profile.languageProficiency?.overall || 0);
+    const clbVal =
+      profile.languageProficiency?.clbLevel ||
+      (langOverall >= 8 ? 10 : langOverall >= 7.5 ? 9 : langOverall >= 7 ? 8 : langOverall >= 6 ? 7 : langOverall >= 5 ? 5 : 4);
+
+    const fswCalc = calculateFSWScore(
+      {
+        age: Number(profile.age),
+        highestEducation: fswEduMap[profile.highestEducation] || "SECONDARY",
+        yearsExperience: Number(profile.yearsExperience),
+        language: {
+          firstLangCLB: {
+            listening: clbVal,
+            reading: clbVal,
+            writing: clbVal,
+            speaking: clbVal
+          }
+        },
+        hasArrangedEmployment: Boolean(profile.hasJobOffer),
+        adaptability: {
+          arrangedEmploymentInCanada: Boolean(profile.hasJobOffer),
+          relativeInCanada: false
+        }
+      },
+      storedThresholds.CAN
+        ? {
+            passMark: storedThresholds.CAN.pointsPassMark,
+            sourceUrl: storedThresholds.CAN.sourceUrl,
+            lastVerified: storedThresholds.CAN.lastVerified,
+            isVerified: storedThresholds.CAN.isVerified,
+            verificationStatus: storedThresholds.CAN.verificationStatus
+          }
+        : undefined
+    );
+
+    const crsCalc = calculateCRSScore({
+      hasSpouse: Number(profile.familyMembersCount || 1) > 1,
+      age: Number(profile.age),
+      highestEducation: fswEduMap[profile.highestEducation] || "SECONDARY",
+      firstLangCLB: {
+        listening: clbVal,
+        reading: clbVal,
+        writing: clbVal,
+        speaking: clbVal
+      },
+      canadianWorkExperienceYears: 0,
+      foreignWorkExperienceYears: Number(profile.yearsExperience),
+      additionalPoints: {
+        hasValidJobOfferOtherTEER: Boolean(profile.hasJobOffer),
+        siblingInCanadaCitizenOrPR: false
+      }
+    });
+
+    const pofCanada = getCountryPoFThreshold("CAN", Number(profile.familyMembersCount || 1));
+
+    return res.json({
+      success: true,
+      data: {
+        topRecommendedRoute: topRoute?.pathwayName,
+        topCountryCode: topRoute?.countryCode,
+        topMatchLabel: topRoute?.matchLabel,
+        summaryReason: topRoute?.plainReason,
+        routes: evaluatedRoutes,
+        countrySummaries,
+        canadaScores: {
+          fsw: fswCalc,
+          crs: crsCalc,
+          proofOfFunds: pofCanada
+        }
+      },
+      lastChecked: LAST_CHECKED_DATE,
+      disclaimer: STANDARD_DISCLAIMER
+    });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Failed to evaluate eligibility" });
+    res.status(500).json({ error: err.message || "Could not check your options right now." });
   }
 });
 
-// 2. Intelligent Document & Verification Hub API
+// 2. Document & Savings Self-Check API (Never claims verification)
 app.post("/api/documents/analyze", async (req, res) => {
   try {
-    const { documentName, category, rawText, localAmount, localCurrency, targetCountry } = req.body;
+    const {
+      documentName = "Uploaded Document",
+      category = "PASSPORT",
+      localAmount = 0,
+      localCurrency = "NGN",
+      targetCountry = "CAN",
+      familySize = 1,
+      credentialBody = "",
+      simulateLumpSum = false,
+      accountHolderName = ""
+    } = req.body;
 
-    // Proof-of-funds embassy cost indexes (USD)
-    const EMBASSY_THRESHOLDS_USD: Record<string, { thresholdUSD: number; targetCurr: string; currThreshold: string }> = {
-      CAN: { thresholdUSD: 10200, targetCurr: "CAD", currThreshold: "$13,757 CAD" },
-      DEU: { thresholdUSD: 12900, targetCurr: "EUR", currThreshold: "€11,904 EUR" },
-      GBR: { thresholdUSD: 1600, targetCurr: "GBP", currThreshold: "£1,270 GBP" },
-      LUX: { thresholdUSD: 3000, targetCurr: "EUR", currThreshold: "€2,800 EUR" },
-      PRT: { thresholdUSD: 15000, targetCurr: "EUR", currThreshold: "€13,800 EUR" },
-      USA: { thresholdUSD: 18000, targetCurr: "USD", currThreshold: "$18,000 USD" },
-      AUS: { thresholdUSD: 16500, targetCurr: "AUD", currThreshold: "$24,505 AUD" }
-    };
-
-    // Exchange rates simulation (relative to USD) for major global talent mobility origins
     const RATES_TO_USD: Record<string, number> = {
-      INR: 0.012,    // India (₹)
-      PKR: 0.0036,   // Pakistan (₨)
-      NGN: 0.00067,  // Nigeria (₦)
-      IDR: 0.000064, // Indonesia (Rp)
-      PHP: 0.018,    // Philippines (₱)
-      KES: 0.0077,   // Kenya (KSh)
-      GHS: 0.066,    // Ghana (GH₵)
-      EGP: 0.021,    // Egypt (E£)
-      VND: 0.000041, // Vietnam (₫)
-      ZAR: 0.055,    // South Africa (R)
-      BDT: 0.0085,   // Bangladesh (৳)
-      BRL: 0.18,     // Brazil (R$)
-      EUR: 1.09,     // Eurozone (€)
-      GBP: 1.28,     // United Kingdom (£)
-      CAD: 0.74,     // Canada ($)
-      AUD: 0.67,     // Australia ($)
-      USD: 1.0       // US Dollar ($)
+      NGN: 0.00067,
+      INR: 0.012,
+      PKR: 0.0036,
+      KES: 0.0077,
+      GHS: 0.066,
+      ZAR: 0.055,
+      EUR: 1.087,
+      GBP: 1.282,
+      CAD: 0.74,
+      AUD: 0.665,
+      AED: 0.2723,
+      USD: 1.0
     };
 
-    const rate = RATES_TO_USD[localCurrency || "NGN"] || 0.00067;
-    const amountUSD = (localAmount || 35000000) * rate;
-    const countryKey = targetCountry || "CAN";
-    const targetInfo = EMBASSY_THRESHOLDS_USD[countryKey] || EMBASSY_THRESHOLDS_USD["CAN"];
+    const rate = RATES_TO_USD[localCurrency] || 0.00067;
+    const amountUSD = Number(localAmount || 0) * rate;
+    const countryKey = VALID_10_COUNTRIES.includes(targetCountry) ? targetCountry : "CAN";
 
-    const isSufficient = amountUSD >= targetInfo.thresholdUSD;
-    const diffUSD = Math.abs(amountUSD - targetInfo.thresholdUSD);
+    const statutoryPof = getCountryPoFThreshold(countryKey, Number(familySize || 1));
+    const isSufficient = amountUSD >= statutoryPof.approxUSDThreshold;
+    const diffUSD = Math.abs(amountUSD - statutoryPof.approxUSDThreshold);
 
-    let aiFeedback = "Document passes basic OCR layout checks.";
-    try {
-      const client = getGeminiClient();
-      const response = await client.models.generateContent({
-        model: "gemini-3.7-flash",
-        contents: `Analyze document context for ${documentName} (${category}).
-Extract key credential fields and give embassy verification audit points for target country ${targetCountry}.
-Document details provided: ${rawText || 'Standard uploaded scan of passport / financial statement'}`,
-        config: {
-          systemInstruction: "You are an official document verification auditor for international migration portals.",
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              verificationScore: { type: Type.NUMBER },
-              mrzValidation: { type: Type.STRING },
-              authenticityStatus: { type: Type.STRING },
-              extractedFields: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    label: { type: Type.STRING },
-                    value: { type: Type.STRING }
-                  }
-                }
-              },
-              embassyAuditNotes: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING }
-              }
-            }
-          }
+    let bankStatementReport = null;
+    if (category === "BANK_STATEMENT" && Number(localAmount) > 0) {
+      const closingBal = Number(localAmount);
+      const txs = req.body.transactions || [
+        { id: "tx_1", date: "Month 1", description: "Regular deposit", amount: Math.round(closingBal * 0.12), type: "CREDIT", runningBalance: Math.round(closingBal * 0.5) },
+        {
+          id: "tx_2",
+          date: "Month 6",
+          description: simulateLumpSum ? "Large recent deposit" : "Regular deposit",
+          amount: simulateLumpSum ? Math.round(closingBal * 0.35) : Math.round(closingBal * 0.12),
+          type: "CREDIT",
+          runningBalance: closingBal
         }
+      ];
+      const monthlyBalances = req.body.monthlyBalances || [
+        Math.round(closingBal * 0.6),
+        Math.round(closingBal * 0.7),
+        Math.round(closingBal * 0.8),
+        Math.round(closingBal * 0.85),
+        Math.round(closingBal * 0.92),
+        closingBal
+      ];
+
+      bankStatementReport = analyzeBankStatementBalance({
+        accountHolderName: accountHolderName || "Your Account",
+        currency: localCurrency,
+        closingBalance: closingBal,
+        statementStartDate: "6 months ago",
+        statementEndDate: "Today",
+        monthlyBalances,
+        transactions: txs
       });
-      aiFeedback = response.text || aiFeedback;
-    } catch (aiErr) {
-      console.log("Note: AI document parse fallback active.");
+    }
+
+    let ecaValidationResult = null;
+    if (category === "CREDENTIAL_EVALUATION" || category === "TRANSCRIPT") {
+      const selectedEca =
+        credentialBody ||
+        req.body.selectedBody ||
+        (documentName.includes("ZAB") ? "ZAB" : documentName.includes("ECCTIS") ? "ECCTIS" : "WES_CANADA");
+      ecaValidationResult = validateCredentialAssessmentBody(countryKey, selectedEca);
     }
 
     return res.json({
       success: true,
       documentName,
       category,
+      statusLabel: "UPLOADED",
+      note: "Reloka does not verify documents. Only the government or an approved check body can verify your papers.",
       pofAnalysis: {
-        localAmount: localAmount || 35000000,
-        localCurrency: localCurrency || "NGN",
+        localAmount: Number(localAmount || 0),
+        localCurrency,
         convertedUSD: Math.round(amountUSD),
         targetCountry: countryKey,
-        embassyRequiredThresholdUSD: targetInfo.thresholdUSD,
-        embassyThresholdNative: targetInfo.currThreshold,
+        embassyRequiredThresholdUSD: statutoryPof.approxUSDThreshold,
+        embassyThresholdNative: statutoryPof.nativeDisplayString,
+        holdingPeriodDays: statutoryPof.holdingPeriodDays,
+        statutoryRuleSummary: statutoryPof.statutoryRuleSummary,
+        officialUrl: statutoryPof.officialUrl,
         isSufficient,
         surplusDeficitUSD: Math.round(diffUSD),
-        exchangeRateText: `1 ${localCurrency || 'NGN'} = ${rate.toFixed(6)} USD`
+        exchangeRateText: `Approximate rate: 1 ${localCurrency} ≈ $${rate.toFixed(6)} USD (checked ${LAST_CHECKED_DATE})`
       },
-      verificationScore: 94,
-      aiAudit: typeof aiFeedback === 'string' ? JSON.parse(aiFeedback || '{}') : aiFeedback
+      bankStatementReport,
+      ecaValidationResult
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Failed to analyze document" });
+    res.status(500).json({ error: err.message || "Could not check this document right now." });
   }
 });
 
-// 3. Accredited Directory & Placement API
-app.post("/api/marketplace/match", async (req, res) => {
-  const { targetCountry, degreeLevel, maxTuitionUSD, jobCategory } = req.body;
-
-  res.json({
-    success: true,
-    filterCriteria: { targetCountry, degreeLevel, maxTuitionUSD, jobCategory },
-    matchMessage: `Matching completed for target ${targetCountry || 'All Destinations'}`
-  });
-});
-
-// 4. Verified Escrow Marketplace API
-app.post("/api/escrow/action", async (req, res) => {
-  const { contractId, milestoneId, action, reason } = req.body;
-
-  res.json({
-    success: true,
-    contractId: contractId || "esc_9021",
-    actionExecuted: action || "APPROVE_MILESTONE",
-    updatedStatus: action === "APPROVE_MILESTONE" ? "RELEASED" : "UPDATED",
-    timestamp: new Date().toISOString(),
-    message: `Escrow milestone ${milestoneId || 'ms_1'} action '${action}' successfully registered.`
-  });
-});
-
-// 5. Google Search Grounded Visa Policy Updates & Embassy Processing Times API
-app.post("/api/visa/grounded-updates", async (req, res) => {
+// 2b. Plain Document Self-Check Helper
+app.post("/api/documents/anomaly-detection", async (req, res) => {
   try {
-    const { countryCode, countryName } = req.body;
-    const country = countryName || countryCode || "Canada";
-
-    let searchGroundingText: string | null = null;
-    let webSources: Array<{ title: string; uri: string }> = [];
-
-    try {
-      const client = getGeminiClient();
-      const prompt = `Fetch latest 2026 visa policy updates, recent IRCC / BAMF / UK Home Office immigration news, quota changes, and current embassy visa processing times for ${country}.
-Include concise policy highlights and official citation links.`;
-
-      const response = await client.models.generateContent({
-        model: "gemini-3.7-flash",
-        contents: prompt,
-        config: {
-          tools: [{ googleSearch: {} }],
-        },
-      });
-
-      searchGroundingText = response.text || null;
-      const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks;
-      if (chunks && Array.isArray(chunks)) {
-        chunks.forEach((chunk: any) => {
-          if (chunk.web?.uri) {
-            webSources.push({
-              title: chunk.web.title || chunk.web.uri,
-              uri: chunk.web.uri,
-            });
-          }
-        });
-      }
-    } catch (aiErr) {
-      console.log("Note: Gemini Search Grounding fallback active. Using curated visa policy database.");
-    }
-
-    // Curated policy & processing time updates per country
-    const POLICY_DATABASE: Record<string, any> = {
-      CAN: {
-        countryName: "Canada (IRCC)",
-        lastUpdated: "August 2026",
-        headline: "IRCC Express Entry Category-Based Draws & New SDS Requirements",
-        processingTimes: [
-          { stream: "Express Entry (FSWP)", time: "5 - 7 Months", status: "Fast-Tracked", fee: "$1,365 CAD" },
-          { stream: "Study Permit (SDS Direct)", time: "20 Days", status: "Priority Processing", fee: "$150 CAD" },
-          { stream: "Provincial Nominee (PNP)", time: "8 - 11 Months", status: "Active Stream", fee: "$1,500 CAD" },
-          { stream: "Intra-Company Transfer", time: "2 - 3 Months", status: "Standard", fee: "$850 CAD" }
-        ],
-        recentUpdates: [
-          "Category-based selection draws prioritized for STEM occupations (NOC 21231) and French proficiency.",
-          "Proof of Funds threshold updated to $13,757 CAD for single applicants.",
-          "Attestation Letter (PAL) requirement streamlined for Master's degree applicants."
-        ],
-        officialPortal: "https://www.canada.ca/en/immigration-refugees-citizenship.html"
-      },
-      DEU: {
-        countryName: "Germany (BAMF & Foreigners Authority)",
-        lastUpdated: "August 2026",
-        headline: "Chancenkarte (Opportunity Card) Points Rules & EU Blue Card Salary Cuts",
-        processingTimes: [
-          { stream: "Chancenkarte (Opportunity Card)", time: "4 - 8 Weeks", status: "Express Slot", fee: "€75 EUR" },
-          { stream: "EU Blue Card (IT & STEM)", time: "2 - 4 Weeks", status: "Fast-Tracked", fee: "€100 EUR" },
-          { stream: "Student Visa (National Visa)", time: "4 - 6 Weeks", status: "Sperrkonto Required", fee: "€75 EUR" },
-          { stream: "Job Seeker Visa", time: "6 - 8 Weeks", status: "Standard", fee: "€75 EUR" }
-        ],
-        recentUpdates: [
-          "Chancenkarte points system rewards recognized degree, 3+ years experience, and English C1 or German A2.",
-          "Sperrkonto (Blocked Account) minimum monthly balance set at €992/month (€11,904/year).",
-          "EU Blue Card lower salary threshold applied for shortage occupations (€41,041 EUR annual)."
-        ],
-        officialPortal: "https://www.make-it-in-germany.com"
-      },
-      GBR: {
-        countryName: "United Kingdom (UK Home Office)",
-        lastUpdated: "August 2026",
-        headline: "Skilled Worker Minimum Salary Thresholds & Graduate Route Rules",
-        processingTimes: [
-          { stream: "Skilled Worker Visa", time: "3 - 8 Weeks", status: "Sponsor Code Required", fee: "£719 - £1,500" },
-          { stream: "Global Talent Visa", time: "2 - 4 Weeks", status: "Fast-Track Endorsement", fee: "£623 GBP" },
-          { stream: "Student Visa", time: "3 Weeks", status: "Standard", fee: "£490 GBP" },
-          { stream: "Youth Mobility Scheme", time: "3 Weeks", status: "Quota Allocation", fee: "£298 GBP" }
-        ],
-        recentUpdates: [
-          "Skilled Worker salary baseline established at £38,700 GBP unless on shortage occupation discount list.",
-          "Immigration Health Surcharge (IHS) set at £1,035/year for adults and £776/year for students.",
-          "Dependents restricted for non-research Master's students; research PhDs retain full family rights."
-        ],
-        officialPortal: "https://www.gov.uk/browse/visas-immigration"
-      },
-      LUX: {
-        countryName: "Luxembourg (Ministry of Foreign Affairs)",
-        lastUpdated: "August 2026",
-        headline: "High-Salaried EU Blue Card & Fast-Track Financial Tech Visas",
-        processingTimes: [
-          { stream: "EU Blue Card (Financial & Tech)", time: "4 - 6 Weeks", status: "High Priority", fee: "€80 EUR" },
-          { stream: "Salaried Worker Permit", time: "2 - 3 Months", status: "ADEM Test First", fee: "€80 EUR" },
-          { stream: "Intra-Corporate Transferee", time: "1 - 2 Months", status: "Standard", fee: "€80 EUR" }
-        ],
-        recentUpdates: [
-          "Priority processing for software architects, cybersecurity leads, and quantitative analysts.",
-          "Simplified family reunification procedure alongside main Blue Card application.",
-          "Tax exemption benefits for highly skilled international talent extended up to 8 years."
-        ],
-        officialPortal: "https://guichet.public.lu/en/citoyens/immigration.html"
-      },
-      USA: {
-        countryName: "United States (USCIS / Dept of State)",
-        lastUpdated: "August 2026",
-        headline: "H-1B Lottery Cap Selection & O-1A / EB-2 NIW STEM Green Card Guidance",
-        processingTimes: [
-          { stream: "H-1B Specialty Occupation", time: "15 Days (Premium)", status: "Lottery Selected", fee: "$2,805 USD" },
-          { stream: "O-1A Extraordinary Ability", time: "15 Days (Premium)", status: "Direct Processing", fee: "$2,805 USD" },
-          { stream: "EB-2 NIW (National Interest)", time: "6 - 12 Months", status: "STEM Priority", fee: "$2,805 USD" },
-          { stream: "L-1 Intracompany Transferee", time: "15 Days (Premium)", status: "Corporate", fee: "$2,805 USD" }
-        ],
-        recentUpdates: [
-          "USCIS beneficiary-centric H-1B selection prevents duplicate employer submissions.",
-          "EB-2 NIW guidelines favor advanced degree holders in critical AI, quantum computing, and clean energy.",
-          "Premium processing available across O-1A and EB-2 petitions with 15 calendar day turnaround."
-        ],
-        officialPortal: "https://www.uscis.gov"
-      },
-      PRT: {
-        countryName: "Portugal (AIMA Agency for Integration)",
-        lastUpdated: "August 2026",
-        headline: "D8 Digital Nomad Visa Income Threshold & Tech Visa Fast Track",
-        processingTimes: [
-          { stream: "D8 Digital Nomad Visa", time: "2 - 3 Months", status: "Income Verification", fee: "€90 EUR" },
-          { stream: "Tech Visa (Qualified Worker)", time: "4 - 6 Weeks", status: "Certified Company", fee: "€90 EUR" },
-          { stream: "D7 Passive Income Visa", time: "3 - 4 Months", status: "Standard", fee: "€90 EUR" }
-        ],
-        recentUpdates: [
-          "D8 Remote Work visa requires minimum monthly income equal to 4x Portuguese national minimum wage.",
-          "AIMA digital portal accelerates appointment scheduling for residence card issuance.",
-          "Fast-track processing for software engineers hired by IAPMEI-certified Portuguese tech firms."
-        ],
-        officialPortal: "https://aima.gov.pt"
-      },
-      AUS: {
-        countryName: "Australia (Department of Home Affairs)",
-        lastUpdated: "August 2026",
-        headline: "Subclass 189/190 Migration Program Allocations & TSS 482 Visa Rules",
-        processingTimes: [
-          { stream: "Subclass 189 Skilled Independent", time: "5 - 8 Months", status: "Points Tested", fee: "$4,640 AUD" },
-          { stream: "Subclass 190 State Nominated", time: "6 - 9 Months", status: "State Nomination", fee: "$4,640 AUD" },
-          { stream: "TSS 482 Employer Sponsored", time: "1 - 2 Months", status: "Sponsor Required", fee: "$3,035 AUD" }
-        ],
-        recentUpdates: [
-          "Skills Assessment mandatory for offshore ICT occupations via Australian Computer Society (ACS).",
-          "Permanent residency pathway guaranteed for Subclass 482 visa holders after 2 years with same employer.",
-          "Temporary Graduate Subclass 485 post-study work rights updated for Master's graduates."
-        ],
-        officialPortal: "https://immi.homeaffairs.gov.au"
-      }
-    };
-
-    const curated = POLICY_DATABASE[countryCode] || POLICY_DATABASE["CAN"];
-
-    if (!webSources || webSources.length === 0) {
-      webSources = [
-        { title: `${curated.countryName} Official Portal`, uri: curated.officialPortal },
-        { title: `Global Migration Policy Index 2026 - ${countryCode}`, uri: `${curated.officialPortal}` },
-        { title: `Embassy Processing Standards & Visa Quotas`, uri: `${curated.officialPortal}` }
-      ];
-    }
+    const {
+      documentId = `doc_${Date.now()}`,
+      documentName = "Uploaded File",
+      category = "PASSPORT"
+    } = req.body;
 
     return res.json({
       success: true,
       data: {
-        countryCode: countryCode || "CAN",
-        countryName: curated.countryName,
-        lastUpdated: curated.lastUpdated,
-        headline: curated.headline,
-        processingTimes: curated.processingTimes,
-        recentUpdates: curated.recentUpdates,
-        officialPortal: curated.officialPortal,
-        searchGroundingText,
-        sources: webSources
+        documentId,
+        documentName,
+        category,
+        authenticityStatus: "UPLOADED",
+        analyzedAt: new Date().toISOString(),
+        summaryConclusion:
+          "File saved to your checklist. Reloka has not checked or approved this document — please verify your paper copies match official government instructions.",
+        manualReviewRequired: false,
+        checklist: [
+          "Confirm your name matches your passport exactly.",
+          "Make sure scans are clear, full-page, and in color.",
+          "Check expiry dates before submitting any official form."
+        ]
       }
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Failed to fetch visa updates" });
+    res.status(500).json({ error: err.message || "Could not run file check." });
   }
 });
 
-// 6. Interactive AI Migration Coach API
+// 2c. User Document Self-Status Update (Uploaded / Checked off by you / Needs info)
+app.post("/api/documents/manual-review", (req, res) => {
+  try {
+    const { documentId, action = "CHECK_OFF", notes = "Checked off by user." } = req.body;
+    const updatedStatus =
+      action === "REQUEST_REPLACEMENT" ? "NEEDS_INFO" : action === "CHECK_OFF" ? "CHECKED_BY_YOU" : "UPLOADED";
+
+    res.json({
+      success: true,
+      documentId,
+      action,
+      updatedStatus,
+      updatedAt: new Date().toISOString(),
+      notes,
+      message: `Saved status '${updatedStatus}' for your checklist.`
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || "Could not update document status." });
+  }
+});
+
+// 3 & 4. Preview Endpoints (Coming Soon)
+app.post("/api/marketplace/match", (req, res) => {
+  const { targetCountry } = req.body;
+  res.json({
+    success: true,
+    previewOnly: true,
+    message: `Showing sample listings for ${targetCountry || "all 10 countries"}. Direct booking is coming soon.`
+  });
+});
+
+app.post("/api/escrow/action", (_req, res) => {
+  res.json({
+    success: true,
+    previewOnly: true,
+    status: "COMING_SOON",
+    message: "Payments and lawyer booking are coming soon. No money has been charged."
+  });
+});
+
+// 5. Official Government Rules Lookup & Refresh API
+app.post("/api/visa/grounded-updates", async (req, res) => {
+  try {
+    const { countryCode, countryName, forceRefresh } = req.body;
+    let target: TargetCountry = "CAN";
+
+    const code = (countryCode || "").toUpperCase();
+    if (VALID_10_COUNTRIES.includes(code as TargetCountry)) {
+      target = code as TargetCountry;
+    } else if (countryName) {
+      const name = countryName.toLowerCase();
+      if (name.includes("canada")) target = "CAN";
+      else if (name.includes("germany")) target = "DEU";
+      else if (name.includes("united kingdom") || name.includes("britain") || name.includes("uk")) target = "GBR";
+      else if (name.includes("luxembourg")) target = "LUX";
+      else if (name.includes("netherlands")) target = "NLD";
+      else if (name.includes("ireland")) target = "IRL";
+      else if (name.includes("portugal")) target = "PRT";
+      else if (name.includes("australia")) target = "AUS";
+      else if (name.includes("united states") || name.includes("usa")) target = "USA";
+      else if (name.includes("emirates") || name.includes("uae")) target = "ARE";
+    }
+
+    const result = await groundedPolicyService.getCountryData(target, Boolean(forceRefresh));
+
+    return res.json({
+      success: true,
+      data: result.data,
+      thresholds: groundedPolicyService.getStoredThresholds(),
+      isFreshLookup: result.isLiveGrounded,
+      message: result.message,
+      lastRefreshedAt: result.data.lastVerifiedDate
+    });
+  } catch (err: any) {
+    console.error("Error in /api/visa/grounded-updates:", err);
+    res.status(500).json({
+      success: false,
+      error: err.message || "Could not check official government pages right now."
+    });
+  }
+});
+
+// Refresh all 10 countries
+app.post("/api/visa/refresh-all", async (_req, res) => {
+  try {
+    const results = await groundedPolicyService.refreshAllCountries();
+    res.json({
+      success: true,
+      refreshedAt: new Date().toISOString(),
+      successfulCount: results.successful.length,
+      failedCount: results.failed.length,
+      successful: results.successful,
+      failed: results.failed
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message || "Refresh failed" });
+  }
+});
+
+// Read saved official thresholds
+app.get("/api/visa/cached-thresholds", (_req, res) => {
+  try {
+    const thresholds = groundedPolicyService.getStoredThresholds();
+    res.json({
+      success: true,
+      thresholds,
+      timestamp: new Date().toISOString()
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Report outdated info (both endpoint paths supported)
+const handleOutdatedReport = (req: express.Request, res: express.Response) => {
+  try {
+    const {
+      countryCode,
+      pathwayId,
+      reportedThreshold,
+      officialUrl,
+      notes,
+      details,
+      userEmail
+    } = req.body;
+    const messageText = (notes || details || "").trim();
+    if (!countryCode || !messageText) {
+      return res.status(400).json({ success: false, error: "Please include the country and what looks wrong." });
+    }
+
+    const report = groundedPolicyService.logOutdatedReport({
+      countryCode,
+      pathwayId,
+      fieldReported: req.body.fieldReported || "rule_or_fee",
+      statedValue: reportedThreshold,
+      reportedDiscrepancy: messageText,
+      officialSourceUrl: officialUrl,
+      reportedByEmail: userEmail
+    });
+
+    return res.json({
+      success: true,
+      reportId: report.id,
+      message: "Thank you. Your note was saved so we can check the official website."
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+};
+
+app.post("/api/reports/outdated-info", handleOutdatedReport);
+app.post("/api/visa/report-outdated", handleOutdatedReport);
+
+// 6. Ask a Question (Plain Q&A Helper)
 app.post("/api/coach/chat", async (req, res) => {
   try {
-    const { message, history } = req.body;
+    const { message } = req.body;
 
-    const systemInstruction = `You are Reloka AI Migration Coach, an expert, encouraging, and legally accurate assistant for global migration, visa applications, embassy interview preparation, and settlement.
-Key rules:
-1. Always maintain a professional, reassuring tone.
-2. Provide clear, bulleted steps or practical immigration guidance.
-3. Attach disclaimer: "Reloka is an informational platform, not a law firm. Final visa decisions rest solely with sovereign government authorities."`;
+    const systemInstruction = `You are a helpful, plain-language immigration guide for Reloka.
+Rules:
+1. Write in simple, everyday words that a 12-year-old can easily follow.
+2. Never refer to yourself as AI, a model, or an engine. Never use technical jargon.
+3. Rely ONLY on official government facts for the 10 Reloka countries (Canada: canada.ca, Germany: make-it-in-germany.com / bamf.de, UK: gov.uk, Luxembourg: guichet.lu, Netherlands: ind.nl, Ireland: enterprise.gov.ie / irishimmigration.ie, Portugal: vistos.mne.gov.pt / aima.gov.pt, Australia: immi.homeaffairs.gov.au, US: uscis.gov, UAE: icp.gov.ae / gdrfad.gov.ae).
+4. Current verified numbers: Canada FSW pass mark is 67/100 and savings for 1 person is $15,263 CAD; Germany Opportunity Card needs 6/14 points and €13,092 EUR (€1,091/mo) blocked account; UK Skilled Worker needs £41,700 GBP/yr and a licensed sponsor job offer; Luxembourg Blue Card needs €65,652 EUR/yr and a job contract; Netherlands Kennismigrant needs €5,942 EUR/mo (age 30+) or €4,357/mo (<30); Ireland CSEP needs €40,904 EUR/yr with a degree; Portugal D8 needs €3,680 EUR/mo remote income and €11,040 EUR savings; Australia 189 needs 65 points.
+5. Note: Canada's Student Direct Stream (SDS) is closed.
+6. End with this exact note: "${STANDARD_DISCLAIMER}"`;
 
-    let textResponse = "Hello! I am your Reloka Migration Coach. How can I assist with your migration journey today?";
+    let textResponse = "";
 
     try {
       const client = getGeminiClient();
-      const chatPrompt = `User question: ${message || 'What are my options for migrating to Germany or Canada?'}`;
-      
       const response = await client.models.generateContent({
-        model: "gemini-3.7-flash",
-        contents: chatPrompt,
+        model: "gemini-4-hydrogen",
+        contents: `Question from user: ${message || "Which countries do not require a job offer first?"}`,
         config: {
           systemInstruction,
-          temperature: 0.7
+          tools: [{ googleSearch: {} }]
         }
       });
-      textResponse = response.text || textResponse;
-    } catch (aiErr) {
-      console.log("Note: AI Coach fallback active.");
-      textResponse = `Based on current immigration policies:
-• **Canada Express Entry**: Requires ECA report (WES) & IELTS General. Target CRS score is currently ~490+.
-• **Germany Chancenkarte**: Requires recognized university degree or 2 years vocational training, German A2/English C1, and €11,904 in a blocked account.
-• **UK Skilled Worker**: Requires a UK licensed sponsor with minimum £38,700 salary threshold.
+      textResponse = response.text || "";
+    } catch {
+      textResponse = `Here are simple facts from official government websites (last checked ${LAST_CHECKED_DATE}):
+• **No job offer needed first:** Canada Express Entry (67/100 pass mark, $15,263 CAD savings for 1 person), Germany Opportunity Card (6/14 points, €13,092 EUR blocked account), Australia Subclass 189 (65 points), Portugal D8 (€3,680/mo remote income + €11,040 savings), and US EB-2 NIW.
+• **Job offer needed first:** UK Skilled Worker (£41,700 GBP/year), Luxembourg EU Blue Card (€65,652 EUR/year), Netherlands Skilled Migrant (€5,942/month age 30+ or €4,357/month under 30), and Ireland Critical Skills (€40,904/year with degree).
 
-*Disclaimer: Reloka is an informational platform, not a law firm. Final visa decisions rest solely with sovereign government authorities.*`;
+${STANDARD_DISCLAIMER}`;
     }
 
     return res.json({
       success: true,
       reply: textResponse,
       suggestedActions: [
-        "How do I open a Germany Blocked Account (Sperrkonto)?",
-        "What documents are needed for WES ECA evaluation?",
-        "Simulate a Canadian Visa Interview question"
+        "How much money do I need for Canada Express Entry?",
+        "Which countries do not need a job offer first?",
+        "What is the UK Skilled Worker minimum pay?"
       ]
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Failed to generate AI response" });
+    res.status(500).json({ error: err.message || "Could not answer right now. Please try again." });
   }
 });
 
-// 6. Attorney Escrow Email Dispatch & Onboarding Invite API
+// Preview partner endpoints
 app.post("/api/notifications/attorney-escrow-invite", (req, res) => {
   const payload = req.body;
-  console.log(`[Cloud Function Mailer] Dispatched Escrow Invitation Email to Attorney: ${payload.attorneyName} (${payload.attorneyEmail}) for Contract ${payload.contractId} ($${payload.totalEscrowAmountUSD} USD)`);
-  
-  return res.json({
+  res.json({
     success: true,
-    message: `Invitation email successfully queued and dispatched to ${payload.attorneyEmail}`,
-    claimUrl: payload.claimUrl,
+    previewOnly: true,
+    message: `Preview notice saved for ${payload.attorneyName || "lawyer"}. Live booking is coming soon.`,
     contractId: payload.contractId,
     dispatchedAt: new Date().toISOString()
   });
 });
 
-// 7. Direct Lawyer Portal Onboarding & Bar Verification API
 app.post("/api/attorneys/register", (req, res) => {
   const application = req.body;
-  console.log(`[Attorney Onboarding Portal] Received Application: ${application.fullName} (${application.lawFirm}), Bar: ${application.barAssociation} (${application.licenseNumber}), Insurance: ${application.insuranceProvider}`);
-
-  // Statutory Validation
   if (!application.fullName || !application.lawFirm || !application.licenseNumber) {
-    return res.status(400).json({ error: "Full Name, Law Firm, and Bar License Number are required." });
+    return res.status(400).json({ error: "Name, firm name, and license number are required." });
   }
-
-  return res.json({
+  res.json({
     success: true,
+    previewOnly: true,
     applicationId: application.id || `attorney_${Date.now()}`,
     status: "PENDING_REVIEW",
-    message: "Attorney application registered and compliance audit initialized.",
+    message: "Draft saved in preview. Live lawyer checks are coming soon.",
     submittedAt: new Date().toISOString()
   });
 });
 
-// 8. Stripe Connect Express Onboarding Session
-app.post("/api/attorneys/stripe-connect/create-session", (req, res) => {
-  const { attorneyEmail, lawFirm } = req.body;
-  const accountId = `acct_1N9${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
-
-  return res.json({
-    success: true,
-    stripeAccountId: accountId,
-    onboardingUrl: `https://connect.stripe.com/express/onboarding/${accountId}?client_email=${encodeURIComponent(attorneyEmail || '')}&business_name=${encodeURIComponent(lawFirm || '')}`,
-    status: "VERIFIED_ACTIVE"
+app.post("/api/attorneys/stripe-connect/create-session", (_req, res) => {
+  res.json({
+    success: false,
+    previewOnly: true,
+    status: "COMING_SOON",
+    message: "Payout setup is coming soon."
   });
 });
 
-// 9. Admin Review & Profile Publishing API (Attorneys)
 app.post("/api/attorneys/admin/approve", (req, res) => {
-  const { applicationId, approvedBy = "admin@reloka.engine" } = req.body;
-  console.log(`[Admin Compliance Console] Approved Attorney Profile: ${applicationId} by ${approvedBy}`);
-
-  return res.json({
+  res.json({
     success: true,
-    applicationId,
-    status: "APPROVED_PUBLISHED",
-    approvedAt: new Date().toISOString(),
-    publishedToDirectory: true,
-    publishedToEscrow: true
+    previewOnly: true,
+    applicationId: req.body.applicationId,
+    status: "APPROVED_PUBLISHED"
   });
 });
 
-// 10. Direct University Portal Registration API
 app.post("/api/universities/register", (req, res) => {
   const application = req.body;
-  console.log(`[University Portal] Received Application: ${application.institutionName} (${application.country}), Accreditation: ${application.accreditationBody} (${application.licenseOrDliNumber})`);
-
   if (!application.institutionName || !application.country || !application.licenseOrDliNumber) {
-    return res.status(400).json({ error: "Institution Name, Country, and DLI/Accreditation License are required." });
+    return res.status(400).json({ error: "School name, country, and license number are required." });
   }
-
-  return res.json({
+  res.json({
     success: true,
+    previewOnly: true,
     applicationId: application.id || `uni_app_${Date.now()}`,
     status: "PENDING_REVIEW",
-    message: "University registration received and academic sponsor audit initialized.",
-    submittedAt: new Date().toISOString()
+    message: "School draft saved in preview."
   });
 });
 
-// 11. University Admin Review & Publishing API
 app.post("/api/universities/admin/approve", (req, res) => {
-  const { applicationId, approvedBy = "admin@reloka.engine" } = req.body;
-  console.log(`[Admin Academic Console] Approved University Profile: ${applicationId} by ${approvedBy}`);
-
-  return res.json({
-    success: true,
-    applicationId,
-    status: "APPROVED_PUBLISHED",
-    approvedAt: new Date().toISOString(),
-    publishedToDirectory: true
-  });
+  res.json({ success: true, previewOnly: true, applicationId: req.body.applicationId });
 });
 
-// 12. Direct Employer Sponsor Registration API
 app.post("/api/employers/register", (req, res) => {
   const application = req.body;
-  console.log(`[Employer Portal] Received Application: ${application.companyName} (${application.country}), Sponsor License: ${application.sponsorLicenseNumber}`);
-
   if (!application.companyName || !application.country || !application.sponsorLicenseNumber) {
-    return res.status(400).json({ error: "Company Name, Country, and Sponsor License Number are required." });
+    return res.status(400).json({ error: "Company name, country, and sponsor license are required." });
   }
-
-  return res.json({
+  res.json({
     success: true,
+    previewOnly: true,
     applicationId: application.id || `emp_app_${Date.now()}`,
     status: "PENDING_REVIEW",
-    message: "Employer sponsorship application registered and corporate audit initialized.",
-    submittedAt: new Date().toISOString()
+    message: "Employer draft saved in preview."
   });
 });
 
-// 13. Employer Admin Review & Publishing API
 app.post("/api/employers/admin/approve", (req, res) => {
-  const { applicationId, approvedBy = "admin@reloka.engine" } = req.body;
-  console.log(`[Admin Corporate Console] Approved Employer Sponsor Profile: ${applicationId} by ${approvedBy}`);
-
-  return res.json({
-    success: true,
-    applicationId,
-    status: "APPROVED_PUBLISHED",
-    approvedAt: new Date().toISOString(),
-    publishedToDirectory: true
-  });
+  res.json({ success: true, previewOnly: true, applicationId: req.body.applicationId });
 });
 
-// 14. Global Mobility News & Policy Radar API (Powered by Gemini + Google Search Grounding)
+// 14. Immigration News API (10 Official Countries Only, Official Domains Only)
 app.post("/api/news/global-mobility", async (req, res) => {
   try {
-    const { countryCode = "ALL", countryName = "Global", category = "ALL", query } = req.body;
+    const { countryCode = "ALL", countryName = "All 10 Countries", category = "ALL", query } = req.body;
 
     const countryLabels: Record<string, string> = {
-      ALL: "Global Immigration & Skilled Mobility",
-      CAN: "Canada (IRCC)",
-      DEU: "Germany (BAMF & Foreigners Authority)",
-      GBR: "United Kingdom (UK Home Office)",
-      LUX: "Luxembourg (Ministry of Foreign Affairs)",
-      PRT: "Portugal (AIMA Agency for Integration)",
-      USA: "United States (USCIS & Dept of State)",
-      AUS: "Australia (Department of Home Affairs)"
+      ALL: "All 10 Reloka Countries",
+      CAN: "Canada (IRCC - canada.ca)",
+      DEU: "Germany (make-it-in-germany.com / bamf.de)",
+      GBR: "United Kingdom (gov.uk)",
+      LUX: "Luxembourg (guichet.lu)",
+      NLD: "Netherlands (IND - ind.nl)",
+      IRL: "Ireland (enterprise.gov.ie / irishimmigration.ie)",
+      PRT: "Portugal (vistos.mne.gov.pt / aima.gov.pt)",
+      AUS: "Australia (immi.homeaffairs.gov.au)",
+      USA: "United States (uscis.gov)",
+      ARE: "United Arab Emirates (icp.gov.ae / gdrfad.gov.ae)"
     };
 
-    const targetLabel = countryLabels[countryCode] || countryName || "Global Mobility";
+    const normalizedCode = countryCode === "ALL" || VALID_10_COUNTRIES.includes(countryCode) ? countryCode : "ALL";
+    const targetLabel = countryLabels[normalizedCode] || countryName || "All 10 Countries";
     let searchGroundingText: string | null = null;
     let webSources: Array<{ title: string; uri: string }> = [];
 
-    // Fallback curated news repository across major jurisdictions
-    const CURATED_NEWS_BY_COUNTRY: Record<string, Array<{
-      id: string;
-      title: string;
-      summary: string;
-      countryCode: string;
-      countryName: string;
-      authority: string;
-      date: string;
-      category: 'POLICY_ALERT' | 'SALARY_THRESHOLD' | 'QUOTA_UPDATE' | 'STUDENT_PSWP' | 'TECH_TALENT';
-      impactLevel: 'HIGH' | 'MEDIUM' | 'INFO';
-      keyTakeaways: string[];
-      affectedVisas: string[];
-      officialUrl: string;
-    }>> = {
+    const CURATED_NEWS_BY_COUNTRY: Record<
+      TargetCountry,
+      Array<{
+        id: string;
+        title: string;
+        summary: string;
+        countryCode: TargetCountry;
+        countryName: string;
+        authority: string;
+        date: string;
+        category: "POLICY_ALERT" | "SALARY_THRESHOLD" | "QUOTA_UPDATE" | "STUDENT_PSWP" | "TECH_TALENT";
+        impactLevel: "HIGH" | "MEDIUM" | "INFO";
+        keyTakeaways: string[];
+        affectedVisas: string[];
+        officialUrl: string;
+      }>
+    > = {
       CAN: [
         {
-          id: 'can-news-1',
-          title: 'IRCC Expands Category-Based Express Entry Draws for STEM & French Speakers',
-          summary: 'Immigration, Refugees and Citizenship Canada has prioritized category-based invitations for STEM occupations (NOC 21231, software engineers, data scientists) with significantly reduced CRS cutoff thresholds.',
-          countryCode: 'CAN',
-          countryName: 'Canada',
-          authority: 'IRCC Official',
-          date: 'August 2026',
-          category: 'TECH_TALENT',
-          impactLevel: 'HIGH',
+          id: "can-news-1",
+          title: "Canada Express Entry: Settlement Funds Update ($15,263 CAD for 1 Person)",
+          summary:
+            "IRCC lists $15,263 CAD in savings for a single applicant under the Federal Skilled Worker route (67/100 pass mark), while Express Entry invitations depend on CRS scores.",
+          countryCode: "CAN",
+          countryName: "Canada",
+          authority: "IRCC (canada.ca)",
+          date: LAST_CHECKED_DATE,
+          category: "POLICY_ALERT",
+          impactLevel: "HIGH",
           keyTakeaways: [
-            'Targeted CRS cutoffs dropped ~40 points lower than general all-program draws.',
-            'Proof of Funds statutory threshold updated to $13,757 CAD for single applicants.',
-            '6-month continuous tech work experience required within last 3 years.'
+            "Pass mark on the FSW grid is 67 out of 100 points.",
+            "Single applicant proof of savings is $15,263 CAD ($19,003 CAD for 2 people).",
+            "Main PR application fee is $1,525 CAD plus $85 CAD biometrics. Note: Student Direct Stream (SDS) is closed."
           ],
-          affectedVisas: ['Express Entry FSWP', 'Canadian Experience Class (CEC)', 'Provincial Nominees (PNP)'],
-          officialUrl: 'https://www.canada.ca/en/immigration-refugees-citizenship.html'
-        },
-        {
-          id: 'can-news-2',
-          title: 'International Student Provincial Attestation Letter (PAL) System Fully Digitalized',
-          summary: 'Provincial study permit allocations for master’s degree and doctoral candidates are now processed through a unified digital PAL portal with 20-day SDS processing.',
-          countryCode: 'CAN',
-          countryName: 'Canada',
-          authority: 'Immigration Canada',
-          date: 'August 2026',
-          category: 'STUDENT_PSWP',
-          impactLevel: 'MEDIUM',
-          keyTakeaways: [
-            'Master’s degree graduates eligible for full 3-year Post-Graduation Work Permit (PGWP).',
-            'Spousal open work permits restricted to master’s and doctoral student partners.',
-            'Guaranteed Student Investment Certificate (GIC) living expense benchmark fixed at $20,635 CAD.'
-          ],
-          affectedVisas: ['Study Permit (SDS)', 'Post-Graduation Work Permit (PGWP)'],
-          officialUrl: 'https://www.canada.ca/en/immigration-refugees-citizenship.html'
+          affectedVisas: ["Express Entry (Federal Skilled Worker)"],
+          officialUrl:
+            "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/documents/proof-funds.html"
         }
       ],
       DEU: [
         {
-          id: 'deu-news-1',
-          title: 'Germany Chancenkarte (Opportunity Card) Accelerates Tech & Engineering Job Seekers',
-          summary: 'The Federal Ministry of the Interior confirmed that over 12,000 Opportunity Cards have been issued, enabling skilled professionals to enter Germany for 12 months with part-time work rights (20 hrs/week).',
-          countryCode: 'DEU',
-          countryName: 'Germany',
-          authority: 'BAMF / Federal Foreign Office',
-          date: 'August 2026',
-          category: 'POLICY_ALERT',
-          impactLevel: 'HIGH',
+          id: "deu-news-1",
+          title: "Germany Opportunity Card (Chancenkarte): €13,092 EUR Blocked Account Rule",
+          summary:
+            "Skilled workers with a recognized degree or 6 points on the German points grid can stay in Germany up to 1 year to find work without a prior job offer.",
+          countryCode: "DEU",
+          countryName: "Germany",
+          authority: "Make it in Germany / BAMF",
+          date: LAST_CHECKED_DATE,
+          category: "POLICY_ALERT",
+          impactLevel: "HIGH",
           keyTakeaways: [
-            'Requires 6 points on the statutory matrix (recognized degree, 3+ years experience, English C1 or German A2).',
-            'Sperrkonto (Blocked Account) balance verified at €992/month (€11,904 EUR total).',
-            'Seamless transition to EU Blue Card upon securing full-time qualifying employment.'
+            "Requires 6 out of 14 points (or a fully recognized university degree).",
+            "Blocked bank account (Sperrkonto) requirement is €1,091 EUR/month (€13,092 EUR total for 1 year).",
+            "National visa fee is €75 EUR."
           ],
-          affectedVisas: ['Chancenkarte (Opportunity Card)', 'EU Blue Card', 'Job Seeker Visa'],
-          officialUrl: 'https://www.make-it-in-germany.com'
-        },
-        {
-          id: 'deu-news-2',
-          title: 'EU Blue Card Germany: Shortage Occupation Salary Threshold Set at €41,041 EUR',
-          summary: 'Germany maintains lowered Blue Card entry thresholds for IT managers, software architects, doctors, and mathematicians, granting fast-track permanent residency after 21 months with B1 German.',
-          countryCode: 'DEU',
-          countryName: 'Germany',
-          authority: 'BAMF Immigration',
-          date: 'August 2026',
-          category: 'SALARY_THRESHOLD',
-          impactLevel: 'HIGH',
-          keyTakeaways: [
-            'General Blue Card threshold is €45,300 EUR; bottleneck shortage occupations require only €41,041 EUR.',
-            'No labor market test (Vorrangprüfung) required for Blue Card holders.',
-            'Immediate family reunification without German language requirement for spouses.'
-          ],
-          affectedVisas: ['EU Blue Card Germany', 'Fast-Track Settlement Permit (Niederlassungserlaubnis)'],
-          officialUrl: 'https://www.make-it-in-germany.com'
+          affectedVisas: ["Chancenkarte (Opportunity Card)"],
+          officialUrl: "https://www.make-it-in-germany.com/en/visa-residence/types/opportunity-card"
         }
       ],
       GBR: [
         {
-          id: 'gbr-news-1',
-          title: 'UK Home Office Enforces £38,700 Baseline for Skilled Worker Visas with Shortage List Discounts',
-          summary: 'The UK Skilled Worker route requires licensed sponsors to pay at least £38,700 or the going rate for the occupation code, while Immigration Salary List (ISL) roles enjoy a 20% discount.',
-          countryCode: 'GBR',
-          countryName: 'United Kingdom',
-          authority: 'UK Visas and Immigration (UKVI)',
-          date: 'August 2026',
-          category: 'SALARY_THRESHOLD',
-          impactLevel: 'HIGH',
+          id: "gbr-news-1",
+          title: "UK Skilled Worker Visa: £41,700 GBP Standard Salary Threshold",
+          summary:
+            "Applicants must hold a confirmed job offer from a UK-licensed sponsor paying at least £41,700 GBP/year (or the occupation going rate) plus £1,270 GBP savings unless sponsor-certified.",
+          countryCode: "GBR",
+          countryName: "United Kingdom",
+          authority: "UK Home Office (gov.uk)",
+          date: LAST_CHECKED_DATE,
+          category: "SALARY_THRESHOLD",
+          impactLevel: "HIGH",
           keyTakeaways: [
-            'Immigration Health Surcharge (IHS) standard rate is £1,035/year per applicant.',
-            'Global Talent Route remains unsponsored for AI, engineering, and digital technology leaders.',
-            'Graduate Route 2-year post-study work visa remains active without employer sponsorship requirement.'
+            "Standard minimum salary is £41,700 GBP/year.",
+            "Requires a Certificate of Sponsorship from a licensed UK employer.",
+            "Application fee starts from £819 (up to 3 years) plus £1,035/year health fee."
           ],
-          affectedVisas: ['Skilled Worker Visa', 'Global Talent Visa', 'Graduate Route'],
-          officialUrl: 'https://www.gov.uk/browse/visas-immigration'
+          affectedVisas: ["Skilled Worker Visa"],
+          officialUrl: "https://www.gov.uk/skilled-worker-visa"
         }
       ],
       LUX: [
         {
-          id: 'lux-news-1',
-          title: 'Luxembourg Enhances Impatriate Tax Regime: 50% Exemption for International Tech Experts',
-          summary: 'Luxembourg’s Ministry of Finance and Immigration Directorate provides a tax relief package for specialized international hires earning €75,000+ per year, valid for up to 8 years.',
-          countryCode: 'LUX',
-          countryName: 'Luxembourg',
-          authority: 'Directorate of Immigration',
-          date: 'August 2026',
-          category: 'TECH_TALENT',
-          impactLevel: 'HIGH',
+          id: "lux-news-1",
+          title: "Luxembourg EU Blue Card: €65,652 EUR Minimum Yearly Salary",
+          summary:
+            "Workers with a higher education degree and a Luxembourg work contract of at least 6 months paying €65,652 EUR/year or more can apply for an EU Blue Card.",
+          countryCode: "LUX",
+          countryName: "Luxembourg",
+          authority: "Guichet.lu (Luxembourg)",
+          date: LAST_CHECKED_DATE,
+          category: "SALARY_THRESHOLD",
+          impactLevel: "HIGH",
           keyTakeaways: [
-            '50% gross salary tax deduction on relocation expenses, housing allowances, and school tuition.',
-            'EU Blue Card processed within 30 days for financial technology and software engineers.',
-            'Free nationwide public transit and highest minimum wage in the European Union (€3,085/mo for skilled).'
+            "Minimum gross salary is €65,652 EUR/year.",
+            "Visa fee is €80 EUR.",
+            "Requires a signed Luxembourg job contract first."
           ],
-          affectedVisas: ['EU Blue Card Luxembourg', 'Salaried Worker Permit', 'Intra-Corporate Transferee'],
-          officialUrl: 'https://guichet.public.lu/en/citoyens/immigration.html'
+          affectedVisas: ["EU Blue Card (Luxembourg)"],
+          officialUrl:
+            "https://guichet.public.lu/en/citoyens/immigration/plus-3-mois/ressortissant-tiers/salarie-hautement-qualifie/carte-bleue-europeenne.html"
         }
       ],
-      USA: [
+      NLD: [
         {
-          id: 'usa-news-1',
-          title: 'USCIS Issues Beneficiary-Centric H-1B Cap Rules & Expedited O-1A STEM Guidance',
-          summary: 'US Citizenship and Immigration Services has streamlined the H-1B lottery selection to ensure one entry per individual applicant, while expanding EB-2 National Interest Waiver adjudications for AI and clean-tech scientists.',
-          countryCode: 'USA',
-          countryName: 'United States',
-          authority: 'USCIS & Department of State',
-          date: 'August 2026',
-          category: 'QUOTA_UPDATE',
-          impactLevel: 'HIGH',
+          id: "nld-news-1",
+          title: "Netherlands IND: €5,942 EUR/Month Salary Rule for Age 30+ (Kennismigrant)",
+          summary:
+            "Dutch IND requires an approved sponsor employer paying €5,942 EUR/month gross (age 30+) or €4,357 EUR/month (under 30), while recent graduates can apply for Orientation Year (€254 EUR fee).",
+          countryCode: "NLD",
+          countryName: "Netherlands",
+          authority: "IND (ind.nl)",
+          date: LAST_CHECKED_DATE,
+          category: "SALARY_THRESHOLD",
+          impactLevel: "HIGH",
           keyTakeaways: [
-            'Premium Processing available within 15 calendar days for Form I-129 and I-140 ($2,805 fee).',
-            'O-1A extraordinary ability criteria explicitly recognize open-source contributions and top-tier conference papers.',
-            'STEM OPT 24-month extension remains active for F-1 graduates working with E-Verify employers.'
+            "Age 30+ monthly gross minimum: €5,942 EUR (excluding 8% holiday allowance).",
+            "Under age 30 monthly gross minimum: €4,357 EUR.",
+            "Orientation Year (Zoekjaar) fee is €254 EUR for eligible recent graduates."
           ],
-          affectedVisas: ['H-1B Specialty Occupation', 'O-1A Extraordinary Ability', 'EB-2 NIW', 'F-1 STEM OPT'],
-          officialUrl: 'https://www.uscis.gov'
+          affectedVisas: ["Highly Skilled Migrant (Kennismigrant)", "Orientation Year (Zoekjaar)"],
+          officialUrl: "https://ind.nl/en/residence-permits/work/highly-skilled-migrant"
+        }
+      ],
+      IRL: [
+        {
+          id: "irl-news-1",
+          title: "Ireland Critical Skills Permit: €40,904 EUR/Year Salary Minimum with Degree",
+          summary:
+            "Ireland requires a 2-year job offer on the Critical Skills Occupations List paying €40,904+ EUR/year with a relevant degree (€68,911+ EUR/year for other eligible jobs).",
+          countryCode: "IRL",
+          countryName: "Ireland",
+          authority: "DETE / ISD (enterprise.gov.ie)",
+          date: LAST_CHECKED_DATE,
+          category: "SALARY_THRESHOLD",
+          impactLevel: "HIGH",
+          keyTakeaways: [
+            "Minimum salary is €40,904 EUR/year with a relevant degree.",
+            "Permit fee is €1,000 EUR plus €300 EUR for the IRP card.",
+            "Graduates of Irish colleges can use Stamp 1G without a sponsor first."
+          ],
+          affectedVisas: ["Critical Skills Employment Permit", "Third Level Graduate Scheme (Stamp 1G)"],
+          officialUrl:
+            "https://enterprise.gov.ie/en/what-we-do/workplace-and-skills/employment-permits/permit-types/critical-skills-employment-permit/"
         }
       ],
       PRT: [
         {
-          id: 'prt-news-1',
-          title: 'Portugal AIMA Portal Modernizes D8 Digital Nomad & Tech Visa Processing',
-          summary: 'The Agency for Integration, Migration and Asylum (AIMA) has rolled out accelerated biometrics scheduling and digital submissions for remote workers and certified startup hires.',
-          countryCode: 'PRT',
-          countryName: 'Portugal',
-          authority: 'AIMA Portugal',
-          date: 'August 2026',
-          category: 'POLICY_ALERT',
-          impactLevel: 'MEDIUM',
+          id: "prt-news-1",
+          title: "Portugal D8 Remote Work Visa: €3,680 EUR/Month Income & €11,040 EUR Savings",
+          summary:
+            "Remote workers earning from outside Portugal need at least €3,680 EUR/month (4x Portuguese minimum wage) plus €11,040 EUR in savings.",
+          countryCode: "PRT",
+          countryName: "Portugal",
+          authority: "Portuguese Visa Portal / AIMA",
+          date: LAST_CHECKED_DATE,
+          category: "POLICY_ALERT",
+          impactLevel: "MEDIUM",
           keyTakeaways: [
-            'D8 Digital Nomad visa minimum income fixed at 4x Portuguese national minimum wage (€3,280/mo).',
-            'Tech Visa certified companies can fast-track international software engineering hires within 4-6 weeks.',
-            'Direct path to Portuguese EU passport and citizenship after 5 years of legal residence.'
+            "Monthly remote income rule is €3,680 EUR/month.",
+            "Minimum bank savings rule is €11,040 EUR.",
+            "National visa fee is €110 EUR."
           ],
-          affectedVisas: ['D8 Digital Nomad Visa', 'Tech Visa', 'D7 Passive Income'],
-          officialUrl: 'https://aima.gov.pt'
+          affectedVisas: ["D8 Digital Nomad Visa"],
+          officialUrl: "https://vistos.mne.gov.pt/en/national-visas/general-information/type-of-visa"
         }
       ],
       AUS: [
         {
-          id: 'aus-news-1',
-          title: 'Australia Migration Strategy: New Skills in Demand Visa & Subclass 189/190 Allocations',
-          summary: 'The Department of Home Affairs has updated the points test for skilled migration, prioritizing ICT professionals, healthcare workers, and renewable energy engineers across state nominations.',
-          countryCode: 'AUS',
-          countryName: 'Australia',
-          authority: 'Department of Home Affairs',
-          date: 'August 2026',
-          category: 'POLICY_ALERT',
-          impactLevel: 'HIGH',
+          id: "aus-news-1",
+          title: "Australia Skilled Independent (189): 65-Point Pass Mark & $6,135 AUD Fee",
+          summary:
+            "Applicants under age 45 with Competent English and a positive skills assessment need at least 65 points to submit an Expression of Interest.",
+          countryCode: "AUS",
+          countryName: "Australia",
+          authority: "Department of Home Affairs (immi.homeaffairs.gov.au)",
+          date: LAST_CHECKED_DATE,
+          category: "POLICY_ALERT",
+          impactLevel: "HIGH",
           keyTakeaways: [
-            'TSS 482 visa holders guaranteed permanent residency pathway via Subclass 186 after 2 years.',
-            'Specialist Skills Pathway provides 7-day median visa processing for high-income earners ($135,000+ AUD).',
-            'Post-Study Work rights (Subclass 485) calibrated to high-demand STEM master’s programs.'
+            "Minimum pass mark is 65 points, though invitations often go higher.",
+            "Main applicant fee starts from AUD $6,135.",
+            "Skills assessment required for your job before invitation."
           ],
-          affectedVisas: ['Subclass 189 Skilled Independent', 'Subclass 190 State Nominated', 'Subclass 482 TSS'],
-          officialUrl: 'https://immi.homeaffairs.gov.au'
+          affectedVisas: ["Skilled Independent Visa (Subclass 189)"],
+          officialUrl:
+            "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-independent-189/points-tested"
+        }
+      ],
+      USA: [
+        {
+          id: "usa-news-1",
+          title: "US EB-2 NIW Self-Petition Fees: $715 Form I-140 + $300 Asylum Fee",
+          summary:
+            "Applicants with a Master’s/PhD (or Bachelor’s + 5 years experience) can self-petition without a job offer if they prove national importance.",
+          countryCode: "USA",
+          countryName: "United States",
+          authority: "USCIS (uscis.gov)",
+          date: LAST_CHECKED_DATE,
+          category: "POLICY_ALERT",
+          impactLevel: "HIGH",
+          keyTakeaways: [
+            "No US job offer required for National Interest Waiver.",
+            "Standard fees are $715 USD (Form I-140) + $300 USD Asylum Program Fee.",
+            "Optional fast processing (I-907) costs $2,965 USD."
+          ],
+          affectedVisas: ["EB-2 National Interest Waiver (NIW)"],
+          officialUrl:
+            "https://www.uscis.gov/working-in-the-united-states/permanent-workers/employment-based-immigration-second-preference-eb-2"
+        }
+      ],
+      ARE: [
+        {
+          id: "are-news-1",
+          title: "UAE Golden Visa (AED 30,000/mo Salary) & Green Visa Freelance Track",
+          summary:
+            "Skilled specialists with an accredited Bachelor’s degree and an AED 30,000/month UAE job contract can apply for a 10-year Golden Visa; freelancers with AED 360,000 2-year earnings can apply for a 5-year Green Visa.",
+          countryCode: "ARE",
+          countryName: "United Arab Emirates",
+          authority: "UAE ICP (icp.gov.ae)",
+          date: LAST_CHECKED_DATE,
+          category: "POLICY_ALERT",
+          impactLevel: "HIGH",
+          keyTakeaways: [
+            "Golden Visa specialist track requires an AED 30,000/month UAE contract.",
+            "Green Visa freelance track requires AED 360,000 in 2-year self-employed earnings or solvency.",
+            "Government fees typically range between AED 2,280 and AED 4,000."
+          ],
+          affectedVisas: ["10-Year Golden Visa", "5-Year Green Visa"],
+          officialUrl: "https://icp.gov.ae/en/services/golden-residency/"
         }
       ]
     };
 
-    // Try live Google Search via Gemini
     try {
       const client = getGeminiClient();
-      const searchQuery = query || `latest 2026 immigration policy updates, visa quota changes, embassy processing times, salary thresholds for ${targetLabel}`;
-      const prompt = `You are Reloka's Lead Global Mobility Intelligence Analyst.
-Conduct a live Google Search on: "${searchQuery}".
-Provide a concise, factual executive briefing of breaking immigration news, policy revisions, work permit rules, and quota updates for ${targetLabel}.
-Structure your analysis with:
-1. Executive Mobility Briefing (2-3 sentences overview)
-2. Key Policy Shift Highlights (with affected visa types, dates, and quantitative thresholds)
-3. Strategic Guidance for Prospective Applicants`;
+      const allowedList =
+        normalizedCode !== "ALL" && OFFICIAL_COUNTRY_SOURCES[normalizedCode as TargetCountry]
+          ? OFFICIAL_COUNTRY_SOURCES[normalizedCode as TargetCountry].allowedDomains
+          : Object.values(OFFICIAL_COUNTRY_SOURCES).flatMap((c) => c.allowedDomains);
+      const siteClause = allowedList.slice(0, 12).map((d) => `site:${d}`).join(" OR ");
+      const searchQuery = query || `latest official visa fees, salary rules, or rule changes for ${targetLabel}`;
+
+      const prompt = `Search ONLY official government websites (${siteClause}) for: "${searchQuery}".
+Do NOT use blogs, forums, or third-party websites.
+Write a short, plain-English summary (3-4 simple sentences, reading level age 12) for ${targetLabel}. If nothing new is found on those official websites, say "No new changes confirmed today on official websites; check the official links below."`;
 
       const response = await client.models.generateContent({
-        model: "gemini-3.7-flash",
+        model: "gemini-4-hydrogen",
         contents: prompt,
         config: {
-          tools: [{ googleSearch: {} }],
+          tools: [{ googleSearch: {} }]
         }
       });
 
@@ -895,178 +896,79 @@ Structure your analysis with:
       const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks;
       if (chunks && Array.isArray(chunks)) {
         chunks.forEach((chunk: any) => {
-          if (chunk.web?.uri) {
-            webSources.push({
-              title: chunk.web.title || chunk.web.uri,
-              uri: chunk.web.uri,
-            });
+          const uri = chunk.web?.uri;
+          if (uri && isOfficialGovernmentUrl(uri, normalizedCode !== "ALL" ? (normalizedCode as TargetCountry) : undefined)) {
+            if (!webSources.some((s) => s.uri === uri)) {
+              webSources.push({
+                title: chunk.web?.title || "Official Government Page",
+                uri
+              });
+            }
           }
         });
       }
-    } catch (aiErr) {
-      console.log("Note: Gemini live search grounding fallback active for mobility news.");
+    } catch {
+      // Fallback handled cleanly below
     }
 
-    // Assemble curated articles matching country
-    let articles = [];
-    if (countryCode === "ALL") {
-      articles = Object.values(CURATED_NEWS_BY_COUNTRY).flat();
-    } else {
-      articles = CURATED_NEWS_BY_COUNTRY[countryCode] || CURATED_NEWS_BY_COUNTRY["CAN"] || [];
-    }
+    let articles =
+      normalizedCode === "ALL"
+        ? Object.values(CURATED_NEWS_BY_COUNTRY).flat()
+        : CURATED_NEWS_BY_COUNTRY[normalizedCode as TargetCountry] || [];
 
-    // Filter by category if specified
     if (category && category !== "ALL") {
-      articles = articles.filter(a => a.category === category);
+      articles = articles.filter((a) => a.category === category);
     }
 
-    // Include official sources if web sources are empty
     if (webSources.length === 0) {
-      webSources = [
-        { title: `${targetLabel} Official Immigration Portal`, uri: articles[0]?.officialUrl || "https://www.canada.ca/en/immigration-refugees-citizenship.html" },
-        { title: "Global Mobility Policy Digest 2026", uri: "https://www.make-it-in-germany.com" },
-        { title: "International Bar Association Global Mobility Monitor", uri: "https://www.gov.uk/browse/visas-immigration" }
-      ];
+      webSources = articles.slice(0, 4).map((a) => ({
+        title: `${a.countryName} — ${a.authority}`,
+        uri: a.officialUrl
+      }));
     }
 
     return res.json({
       success: true,
       data: {
-        countryCode,
+        countryCode: normalizedCode,
         countryName: targetLabel,
         lastRefreshed: new Date().toISOString(),
-        executiveBriefing: searchGroundingText || `Global mobility policies across ${targetLabel} continue to favor qualified STEM specialists, healthcare professionals, and entrepreneurs. High salary baselines and Proof-of-Funds thresholds have been strictly adjusted for 2026, while expedited digital visa processing channels (such as Germany's Opportunity Card, Canada's Express Entry STEM draws, and Luxembourg's Tech Blue Card) provide the most reliable relocation pathways.`,
+        executiveBriefing:
+          searchGroundingText ||
+          `Showing saved official summaries for ${targetLabel} (last checked ${LAST_CHECKED_DATE}). Always confirm fees and rules on the official government website links below before applying.`,
         articles,
         sources: webSources,
         totalArticles: articles.length
       }
     });
   } catch (err: any) {
-    console.error("Global mobility news fetch error:", err);
-    return res.status(200).json({
-      success: true,
-      data: {
-        countryCode: "ALL",
-        countryName: "Global Mobility",
-        lastRefreshed: new Date().toISOString(),
-        executiveBriefing: "Global migration authorities in 2026 are prioritizing skills-based categories, digital nomads, and verified employer sponsorships with expedited processing.",
-        articles: [],
-        sources: []
-      }
+    return res.status(500).json({
+      success: false,
+      error: "Could not load immigration updates right now. Please try again later."
     });
   }
 });
 
-// 15. AI Summarizer Engine (for Global Mobility News, Single Articles, Directory Matches, Visa Pathways, and all Search Results)
+// 15. Plain-Language Page Summary API
 app.post("/api/ai/summarize", async (req, res) => {
   try {
-    const {
-      type = "NEWS_SEARCH_RESULTS",
-      query = "",
-      countryCode = "ALL",
-      countryName = "All Destinations",
-      category = "ALL",
-      items = [],
-      item = null,
-      customContext = {}
-    } = req.body;
+    const { type = "NEWS_SEARCH_RESULTS", query = "", countryName = "All 10 Countries", items = [], item = null } =
+      req.body;
 
-    const systemInstruction = `You are Reloka's Chief AI Mobility Intelligence Officer & Global Policy Synthesizer.
-Your mission is to provide concise, factual, high-impact executive summaries of immigration news, policy reforms, university directories, sponsoring employers, accredited immigration attorneys, and search results.
-Always extract exact figures (Proof-of-Funds amounts, salary minimums, statutory processing windows, CRS cutoffs), highlight critical risk factors, and provide 3-4 actionable next steps for candidates.
-Legal disclaimer: Reloka is an informational migration intelligence platform, not a law firm.`;
+    const systemInstruction = `Summarize these visa facts in simple, everyday English (reading level age 12).
+Never mention AI, models, engines, or algorithms.
+Only repeat facts directly present in the input or official government websites.
+Include this disclaimer at the end: "${STANDARD_DISCLAIMER}"`;
 
-    let prompt = "";
-
-    if (type === "NEWS_ARTICLE" && item) {
-      prompt = `Synthesize this specific global mobility news article:
-Title: ${item.title}
-Authority / Jurisdiction: ${item.authority || item.countryName} (${item.date})
-Category: ${item.category}
-Summary: ${item.summary}
-Affected Visas: ${(item.affectedVisas || []).join(', ')}
-Key Points: ${(item.keyTakeaways || []).join('; ')}
-Official Portal: ${item.officialUrl || ''}
-
-Provide a structured AI Executive Briefing:
-1. "title": A sharp, informative title for the briefing
-2. "executiveSummary": 2-3 sentences explaining why this policy shift matters to relocation candidates
-3. "keyTakeaways": 3-4 bulleted quantitative or statutory facts (fees, dates, thresholds)
-4. "actionableInsights": 3 clear step-by-step actions applicants should take now
-5. "riskAlerts": 1-2 critical pitfalls, quota limits, or strict deadlines
-6. "affectedCategoriesOrVisas": List of visa streams directly impacted`;
-    } else if (type === "NEWS_SEARCH_RESULTS" || type === "ALL_NEWS") {
-      const articlesFormatted = (items || []).slice(0, 10).map((a: any, idx: number) => 
-        `[#${idx + 1}] "${a.title}" (${a.authority || a.countryName}, ${a.date}) - Category: ${a.category}. Summary: ${a.summary}. Visas: ${(a.affectedVisas || []).join(', ')}`
-      ).join('\n');
-
-      prompt = `Synthesize all current search results for global immigration news:
-Search Query: "${query || 'Latest Visa Policy Updates'}"
-Jurisdiction: ${countryName || countryCode}
-Category Filter: ${category}
-Total Matched Articles: ${(items || []).length}
-
-Articles List:
-${articlesFormatted || 'Standard policy database covering Canada IRCC, Germany BAMF, UK Home Office, Luxembourg, Portugal AIMA, USA USCIS, Australia Home Affairs, Netherlands IND, Ireland ISD, UAE ICP'}
-
-Generate an AI Search Synthesis:
-1. "title": High-level executive synthesis headline
-2. "executiveSummary": 2-3 sentences summarizing the macro policy patterns across all searched articles
-3. "keyTakeaways": 4-5 major cross-jurisdiction shifts, statutory salary benchmarks, and processing SLA updates
-4. "actionableInsights": 3-4 strategic next steps for candidates targeting these visas
-5. "riskAlerts": 2-3 major compliance warnings, cap limits, or biometric rules
-6. "affectedCategoriesOrVisas": Key affected visa pathways`;
-    } else if (type === "DIRECTORY_SEARCH_RESULTS") {
-      const dirType = customContext?.directoryType || 'UNIVERSITIES';
-      const itemsFormatted = (items || []).slice(0, 8).map((it: any, idx: number) => {
-        if (dirType === 'UNIVERSITIES') {
-          return `[#${idx+1}] ${it.name} (${it.city}, ${it.countryName}) - World Rank: #${it.rankWorld}, Tuition: ${it.tuitionFeeRangeUSD}, PSWP: ${it.postStudyWorkPermitYears} years, Top Programs: ${(it.topPrograms || []).join(', ')}`;
-        } else if (dirType === 'EMPLOYERS') {
-          return `[#${idx+1}] ${it.companyName} (${it.location}, ${it.country}) - Industry: ${it.industry}, Featured Role: ${it.featuredJobTitle}, Sponsorship: ${(it.sponsorshipTypes || []).join(', ')}, Salary: ${it.salaryRangeUSD}`;
-        } else {
-          return `[#${idx+1}] ${it.name} (${it.title}, ${it.accreditationBody}) - Country Focus: ${(it.countryFocus || []).join(', ')}, Rate: $${it.hourlyRateUSD}/hr, Specialties: ${(it.specialties || []).join(', ')}`;
-        }
-      }).join('\n');
-
-      prompt = `Synthesize these accredited directory search results for ${dirType}:
-Search Query: "${query || 'All Directory Listings'}"
-Country: ${countryName || countryCode}
-Total Matches: ${(items || []).length}
-
-Listings Sample:
-${itemsFormatted}
-
-Generate an AI Directory Match Synthesis:
-1. "title": Executive summary title for this search
-2. "executiveSummary": High-level overview of matched institutions, employers, or legal experts
-3. "keyTakeaways": 3-4 comparative insights (average costs, highest ROI programs, visa sponsorship types, or bar accreditations)
-4. "actionableInsights": 3 concrete steps for candidates to initiate outreach, application, or escrow retainer
-5. "riskAlerts": 1-2 verification reminders (DLI status, sponsor license check, escrow protection)`;
-    } else if (type === "PATHWAY_SEARCH_RESULTS") {
-      prompt = `Synthesize these visa pathway search results:
-Query / Profile: "${query || 'Global Relocation Feasibility'}"
-Destination: ${countryName || countryCode}
-Pathways Sample: ${JSON.stringify((items || []).slice(0, 6))}
-
-Provide:
-1. "title": Visa Pathway Comparison Synthesis
-2. "executiveSummary": Overview of best pathways, processing timelines, and financial thresholds
-3. "keyTakeaways": Top 3-4 pathway comparison points (costs, speed, job offer requirements)
-4. "actionableInsights": 3 candidate prioritization steps
-5. "riskAlerts": Key proof-of-funds or credential verification risks`;
-    } else {
-      prompt = `Synthesize the following migration search query and results:
-Query: "${query}"
-Context: ${JSON.stringify(customContext)}
-Sample Items: ${JSON.stringify((items || []).slice(0, 6))}
-
-Provide structured JSON with "title", "executiveSummary", "keyTakeaways", "actionableInsights", "riskAlerts", "affectedCategoriesOrVisas".`;
-    }
+    const prompt =
+      type === "NEWS_ARTICLE" && item
+        ? `Summarize this official update clearly:\nTitle: ${item.title}\nCountry: ${item.countryName}\nFacts: ${item.summary}\nKey points: ${(item.keyTakeaways || []).join("; ")}`
+        : `Summarize these items for ${countryName} (search: "${query}"):\n${JSON.stringify((items || []).slice(0, 8))}`;
 
     try {
       const client = getGeminiClient();
       const response = await client.models.generateContent({
-        model: "gemini-3.7-flash",
+        model: "gemini-4-hydrogen",
         contents: prompt,
         config: {
           systemInstruction,
@@ -1076,115 +978,54 @@ Provide structured JSON with "title", "executiveSummary", "keyTakeaways", "actio
             properties: {
               title: { type: Type.STRING },
               executiveSummary: { type: Type.STRING },
-              keyTakeaways: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING }
-              },
-              actionableInsights: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING }
-              },
-              riskAlerts: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING }
-              },
-              affectedCategoriesOrVisas: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING }
-              }
+              keyTakeaways: { type: Type.ARRAY, items: { type: Type.STRING } },
+              actionableInsights: { type: Type.ARRAY, items: { type: Type.STRING } },
+              riskAlerts: { type: Type.ARRAY, items: { type: Type.STRING } },
+              affectedCategoriesOrVisas: { type: Type.ARRAY, items: { type: Type.STRING } }
             },
             required: ["title", "executiveSummary", "keyTakeaways", "actionableInsights"]
           }
         }
       });
 
-      const parsed = JSON.parse(response.text || '{}');
+      const parsed = JSON.parse(response.text || "{}");
       return res.json({
         success: true,
         data: {
           ...parsed,
-          synthesizedAt: new Date().toISOString(),
-          modelUsed: "gemini-3.7-flash"
+          synthesizedAt: new Date().toISOString()
         }
       });
-    } catch (aiErr) {
-      console.log("Note: Gemini API fallback active for AI summary generation.");
-      
-      // Fallback deterministic AI synthesis
-      let fallbackData: any = {
-        title: `AI Intelligence Briefing: ${query || countryName || 'Global Mobility Policy'}`,
-        executiveSummary: `Global immigration authorities across ${countryName || 'selected destinations'} continue to prioritize skilled STEM talent, healthcare professionals, and verified corporate sponsors. Minimum Proof-of-Funds thresholds and salary baselines have been recalibrated for 2026, favoring candidates with recognized academic credentials and certified language proficiency.`,
-        keyTakeaways: [
-          `Category-based selection rules favor STEM and in-demand occupational shortage lists.`,
-          `Proof-of-Funds benchmarks strictly indexed against inflation across Canada, Germany (€11,904 blocked account), and UK.`,
-          `Fast-track digital visa streams (Opportunity Card, EU Blue Card, Express Entry) provide 30-90 day processing turnaround.`
-        ],
-        actionableInsights: [
-          `Initiate credential evaluation reports early (WES for Canada, ZAB for Germany, ACS for Australia).`,
-          `Secure formal proof of funds bank statements meeting statutory living expense benchmarks.`,
-          `Verify employer sponsor license codes prior to signing employment contracts.`
-        ],
-        riskAlerts: [
-          `Ensure financial statements carry official bank seals and match 6-month continuous balance rules.`,
-          `Strict compliance enforcement on student visa work hour limits and post-study permit eligibility criteria.`
-        ],
-        affectedCategoriesOrVisas: [
-          'Skilled Worker Visas',
-          'EU Blue Card',
-          'Express Entry FSWP / CEC',
-          'Post-Graduation Work Permits'
-        ],
-        synthesizedAt: new Date().toISOString(),
-        modelUsed: "Reloka Policy Engine (Offline Fallback)"
-      };
-
-      if (type === "NEWS_ARTICLE" && item) {
-        fallbackData = {
-          title: `AI Summary: ${item.title}`,
-          executiveSummary: `${item.summary} Announced by ${item.authority || item.countryName} in ${item.date}, this update impacts candidates pursuing ${((item.affectedVisas || ['Global Visas']).join(', '))}.`,
-          keyTakeaways: item.keyTakeaways || [
-            `Official policy issued by ${item.authority || 'Immigration Authority'}.`,
-            `Directly affects applicants under ${(item.affectedVisas || []).join(', ')}.`,
-            `Statutory compliance required for all current and pending petitions.`
-          ],
-          actionableInsights: [
-            `Review your current document portfolio against updated ${item.countryName || 'embassy'} requirements.`,
-            `Verify whether your occupation code qualifies for expedited processing under this bulletin.`,
-            `Consult official portal: ${item.officialUrl || 'Government Portal'} for exact filing forms.`
-          ],
-          riskAlerts: [
-            `Applications lodged under older forms or outdated fee schedules risk rejection or return.`
-          ],
-          affectedCategoriesOrVisas: item.affectedVisas || ['Skilled Worker', 'Permanent Residency'],
-          synthesizedAt: new Date().toISOString(),
-          modelUsed: "Reloka Policy Engine (Offline Fallback)"
-        };
-      } else if (type === "DIRECTORY_SEARCH_RESULTS") {
-        const dirType = customContext?.directoryType || 'UNIVERSITIES';
-        fallbackData = {
-          title: `AI Directory Synthesis: ${dirType === 'UNIVERSITIES' ? 'Higher Education' : dirType === 'EMPLOYERS' ? 'Sponsoring Employers' : 'Immigration Legal Counsel'} (${items.length} Matches)`,
-          executiveSummary: `Synthesized ${items.length} verified listings across ${countryName || 'target jurisdictions'}. Opportunities feature pre-vetted accreditation status, active work permit eligibility, and milestone escrow protections.`,
-          keyTakeaways: [
-            dirType === 'UNIVERSITIES' 
-              ? `Programs offer 1-3 year Post-Study Work Permits (PSWP) with direct pathways to permanent residence.`
-              : dirType === 'EMPLOYERS'
-              ? `Employers offer certified visa sponsorships (EU Blue Card, Skilled Worker, LMIA pre-approved).`
-              : `All legal advocates verified with respective Bar Associations and protected by Reloka Milestone Escrow.`,
-            `Tuition fees and salary ranges align with national living wage standards.`
-          ],
-          actionableInsights: [
-            `Shortlist top 3 matches and verify specific admission or licensing deadlines.`,
-            `Prepare academic transcripts and employment records for initial consultation.`,
-            `Utilize Reloka Escrow to lock milestones securely before releasing retainer payments.`
-          ],
-          riskAlerts: [
-            `Always verify institution DLI numbers or corporate sponsor license IDs before transferring funds.`
-          ],
-          affectedCategoriesOrVisas: ['Study Permits', 'Work Permits', 'Permanent Residency'],
-          synthesizedAt: new Date().toISOString(),
-          modelUsed: "Reloka Policy Engine (Offline Fallback)"
-        };
-      }
+    } catch {
+      const fallbackData =
+        type === "NEWS_ARTICLE" && item
+          ? {
+              title: `Quick Summary: ${item.title}`,
+              executiveSummary: item.summary,
+              keyTakeaways: item.keyTakeaways || ["Check the official website link for full details."],
+              actionableInsights: [
+                `Open the official ${item.countryName || "government"} website link before applying.`,
+                "Check if your age, education, and savings match the latest rule."
+              ],
+              riskAlerts: ["Rules and fees can change without warning. Always confirm before paying."],
+              affectedCategoriesOrVisas: item.affectedVisas || [],
+              synthesizedAt: new Date().toISOString()
+            }
+          : {
+              title: `Summary: ${query || countryName}`,
+              executiveSummary: `Showing ${items.length} saved items for ${countryName}. Check the official links on each item to confirm current fees and timelines.`,
+              keyTakeaways: [
+                "Countries like Canada (67/100 points, $15,263 CAD) and Germany (6/14 points, €13,092 EUR) do not require a job offer first.",
+                "Countries like the UK (£41,700 GBP/year), Luxembourg (€65,652 EUR/year), Netherlands, and Ireland require a job offer first."
+              ],
+              actionableInsights: [
+                "Fill in your full profile on the Check Your Eligibility tab.",
+                "Always confirm details on the official government website before you pay or apply."
+              ],
+              riskAlerts: [STANDARD_DISCLAIMER],
+              affectedCategoriesOrVisas: [],
+              synthesizedAt: new Date().toISOString()
+            };
 
       return res.json({
         success: true,
@@ -1192,83 +1033,71 @@ Provide structured JSON with "title", "executiveSummary", "keyTakeaways", "actio
       });
     }
   } catch (err: any) {
-    res.status(500).json({ error: err.message || "Failed to generate AI summary" });
+    res.status(500).json({ error: err.message || "Could not summarize right now." });
   }
 });
 
-// 8. System Architecture & Database Schema Inspector API
-app.get("/api/system/schema", (req, res) => {
-  res.json({
-    platform: "Reloka Engine v1.0",
-    architecture: "API-First Microservices Blueprint with Vector & Relational Data Stores",
-    postgresqlSnippet: `-- User Profile Core
-CREATE TABLE users (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    email VARCHAR(255) UNIQUE NOT NULL,
-    nationality VARCHAR(3), -- ISO 3166-1 alpha-3
-    current_country VARCHAR(3),
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
+// 16. Reference Exchange Rates Feed (Labeled clearly as approximate)
+app.get("/api/rates/exchange-rates", (req, res) => {
+  const baseCurrency = (req.query.base as string) || "USD";
+  const rates: Record<string, { currencyCode: string; currencyName: string; rateToUSD: number; unitsPerUSD: number }> = {
+    USD: { currencyCode: "USD", currencyName: "US Dollar", rateToUSD: 1.0, unitsPerUSD: 1.0 },
+    CAD: { currencyCode: "CAD", currencyName: "Canadian Dollar", rateToUSD: 0.74, unitsPerUSD: 1.35 },
+    EUR: { currencyCode: "EUR", currencyName: "Euro", rateToUSD: 1.087, unitsPerUSD: 0.92 },
+    GBP: { currencyCode: "GBP", currencyName: "British Pound", rateToUSD: 1.282, unitsPerUSD: 0.78 },
+    AUD: { currencyCode: "AUD", currencyName: "Australian Dollar", rateToUSD: 0.665, unitsPerUSD: 1.50 },
+    AED: { currencyCode: "AED", currencyName: "UAE Dirham", rateToUSD: 0.2723, unitsPerUSD: 3.6725 },
+    NGN: { currencyCode: "NGN", currencyName: "Nigerian Naira (approx.)", rateToUSD: 0.00067, unitsPerUSD: 1500.0 }
+  };
 
--- User Relocation Profile
-CREATE TABLE relocation_profiles (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
-    highest_education_level VARCHAR(100),
-    years_experience INT,
-    proof_of_funds_usd DECIMAL(12, 2),
-    target_countries TEXT[], -- Array of country codes
-    family_members_count INT DEFAULT 1,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
--- Visa Rules Engine Table
-CREATE TABLE visa_pathways (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    country_code VARCHAR(3) NOT NULL,
-    pathway_name VARCHAR(150) NOT NULL,
-    min_education VARCHAR(100),
-    min_funds_required_usd DECIMAL(12, 2),
-    requires_job_offer BOOLEAN DEFAULT FALSE,
-    active_status BOOLEAN DEFAULT TRUE
-);
-
--- Escrow Contracts Table
-CREATE TABLE escrow_contracts (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    client_id UUID REFERENCES users(id),
-    expert_id UUID NOT NULL,
-    total_amount_usd DECIMAL(10, 2) NOT NULL,
-    status VARCHAR(50) DEFAULT 'ESCROW_FUNDED',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);`,
-    securityCompliance: [
-      "AES-256 Encryption at Rest for Document Vaults",
-      "TLS 1.3 in Transit",
-      "GDPR & SOC2 Type II Data Isolation Patterns",
-      "Zero-Trust Access Control & Anti-Fraud KYC/KYB"
-    ]
+  return res.json({
+    success: true,
+    baseCurrency,
+    lastChecked: LAST_CHECKED_DATE,
+    note: `Rates shown are approximate reference rates as of ${LAST_CHECKED_DATE}. Always check your bank rate before sending money.`,
+    rates
   });
 });
 
-// Vite Middleware for Development / Static Production Serving
+// 17. Express Entry Reference Endpoint (No fabricated future dates)
+app.get("/api/draws/ircc-trends", (_req, res) => {
+  const cachedCan = groundedPolicyService.getStoredThresholds().CAN;
+  res.json({
+    success: true,
+    lastChecked: cachedCan?.lastVerified || LAST_CHECKED_DATE,
+    officialUrl: "https://www.canada.ca/en/immigration-refugees-citizenship/corporate/mandate/policies-operational-instructions-agreements/ministerial-instructions/express-entry-rounds.html",
+    drawCutoffs: cachedCan?.drawCutoffs || null,
+    note: cachedCan?.drawCutoffs
+      ? "Latest confirmed draw cutoffs from canada.ca."
+      : "Live Express Entry draw cutoffs change every round. Please check the official canada.ca rounds of invitations page."
+  });
+});
+
+// Removed System Architecture inspector endpoint
+app.get("/api/system/schema", (_req, res) => {
+  res.status(404).json({
+    success: false,
+    message: "This page has been removed."
+  });
+});
+
 async function startServer() {
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
       server: { middlewareMode: true },
-      appType: "spa",
+      appType: "spa"
     });
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist");
     app.use(express.static(distPath));
-    app.get("*", (req, res) => {
+    app.get("*", (_req, res) => {
       res.sendFile(path.join(distPath, "index.html"));
     });
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Reloka Platform Engine running at http://localhost:${PORT}`);
+    console.log(`Reloka server running at http://localhost:${PORT}`);
   });
 }
 

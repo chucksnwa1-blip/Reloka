@@ -2,9 +2,9 @@
  * Reloka Platform Data Models & Interface Definitions
  */
 
-export type TargetCountry = 'CAN' | 'DEU' | 'GBR' | 'LUX' | 'USA' | 'PRT' | 'AUS' | 'NLD' | 'IRL' | 'ARE';
+export type TargetCountry = 'CAN' | 'DEU' | 'GBR' | 'LUX' | 'NLD' | 'IRL' | 'PRT' | 'AUS' | 'USA' | 'ARE';
 
-export type VisaStreamType = 
+export type VisaStreamType =
   | 'WORK_PERMIT'
   | 'PERMANENT_RESIDENCY'
   | 'STUDY_PERMIT'
@@ -12,6 +12,14 @@ export type VisaStreamType =
   | 'INVESTOR_BUSINESS'
   | 'OPPORTUNITY_CARD'
   | 'BLUE_CARD';
+
+export type MatchLevel = 'STRONG' | 'POSSIBLE' | 'HARD' | 'NEEDS_JOB_OFFER';
+
+export type MatchLabel =
+  | 'Strong Match'
+  | 'Possible Match'
+  | 'Hard to Qualify'
+  | 'Needs a job offer first';
 
 export interface LanguageScores {
   testType: 'IELTS' | 'TOEFL' | 'TEF' | 'PTE' | 'DUOLINGO';
@@ -27,22 +35,22 @@ export interface RelocationProfile {
   id: string;
   fullName: string;
   email: string;
-  nationality: string; // e.g. "NGN", "IND", "BRL", "PHL", "USA"
+  nationality: string; // e.g. "NGA", "IND", "BRA", "PHL", "USA"
   currentCountry: string;
-  age: number;
-  highestEducation: 'BACHELORS' | 'MASTERS' | 'PHD' | 'DIPLOMA' | 'HIGH_SCHOOL';
+  age?: number;
+  highestEducation?: 'BACHELORS' | 'MASTERS' | 'PHD' | 'DIPLOMA' | 'HIGH_SCHOOL';
   fieldOfStudy: string;
-  yearsExperience: number;
+  yearsExperience?: number;
   currentOccupation: string;
-  nocIscoCode: string; // e.g. "NOC 21231 - Software Engineers"
-  languageProficiency: LanguageScores;
-  proofOfFundsLocal: number;
-  localCurrency: string; // "NGN", "INR", "BRL", "PHP", "EUR", "USD"
-  proofOfFundsUSD: number;
+  nocIscoCode: string;
+  languageProficiency?: LanguageScores;
+  proofOfFundsLocal?: number;
+  localCurrency: string;
+  proofOfFundsUSD?: number;
   targetCountries: TargetCountry[];
   preferredStream: VisaStreamType;
   familyMembersCount: number;
-  hasJobOffer: boolean;
+  hasJobOffer?: boolean;
   updatedAt: string;
 }
 
@@ -53,10 +61,18 @@ export interface VisaPathway {
   flagEmoji: string;
   pathwayName: string;
   streamType: VisaStreamType;
-  feasibilityScore: number; // 0-100%
+  matchLevel?: MatchLevel;
+  matchLabel?: MatchLabel;
+  plainReason?: string;
   processingTimeMonths: string;
   estimatedCostUSD: number;
   minFundsRequiredUSD: number;
+  moneyNeededOfficial?: string;
+  moneyNeededApproxNGN?: string;
+  salaryOrPointsSummary?: string;
+  officialSourceUrl?: string;
+  officialSourceName?: string;
+  lastChecked?: string;
   requiresJobOffer: boolean;
   minEducation: string;
   minExperienceYears: number;
@@ -71,18 +87,62 @@ export interface VisaPathway {
     languagePoints: number;
     fundsPoints: number;
     jobOfferPoints: number;
+    adaptabilityPoints?: number;
+    arrangedEmploymentPoints?: number;
     totalScore: number;
     maxPossible: number;
+  };
+  deterministicEligibility?: {
+    fswScore?: {
+      totalScore: number;
+      passMark: number;
+      isEligible: boolean;
+      languagePoints: number; // max 28
+      educationPoints: number; // max 25
+      experiencePoints: number; // max 15
+      agePoints: number; // max 12
+      arrangedEmploymentPoints: number; // max 10
+      adaptabilityPoints: number; // max 10
+      minimumCLB7Met: boolean;
+      rejectionReasons: string[];
+    };
+    crsScore?: {
+      totalCRS: number; // max 1200
+      coreHumanCapital: number;
+      spouseFactors: number;
+      skillTransferability: number;
+      additionalPoints: number;
+      summaryRecommendation: string;
+    };
+    chancenkarteScore?: {
+      totalPoints: number;
+      passMark: number;
+      isEligible: boolean;
+      explanation: string;
+    };
+    ukSkilledWorkerScore?: {
+      totalPoints: number;
+      passMark: number;
+      isEligible: boolean;
+      mandatoryPoints: number;
+      tradeablePoints: number;
+      explanation: string;
+    };
+    australiaPointsScore?: {
+      totalPoints: number;
+      passMark: number;
+      isEligible: boolean;
+    };
   };
 }
 
 export interface EligibilityEvaluationResponse {
   profileId: string;
-  overallFeasibilityScore: number;
+  overallMatchLabel: MatchLabel;
   topRecommendedPathway: VisaPathway;
   allPathways: VisaPathway[];
-  aiAnalysisSummary: string;
-  pathOfLeastResistanceReasoning: string;
+  summaryText: string;
+  bestRouteReasoning: string;
   criticalGaps: string[];
   actionableStepList: string[];
   disclaimer: string;
@@ -96,11 +156,50 @@ export interface DocumentRecord {
   fileName: string;
   fileSize: string;
   uploadDate: string;
-  status: 'PENDING' | 'VERIFIED' | 'NEEDS_REVISION' | 'EXPIRED';
-  verificationScore: number; // 0-100%
-  ocrExtractedData?: Record<string, string>;
+  status: 'UPLOADED' | 'CHECKED_BY_YOU' | 'NEEDS_INFO';
+  userChecked?: boolean;
+  extractedInfo?: Record<string, string>;
   validationNotes?: string[];
-  credentialBody?: 'WES' | 'IQAS' | 'ZAB' | 'ECE' | 'ICAS';
+  credentialBody?:
+    | 'WES_CANADA'
+    | 'WES'
+    | 'ICAS'
+    | 'IQAS'
+    | 'CES'
+    | 'ICES'
+    | 'MCC'
+    | 'PEBC'
+    | 'ZAB'
+    | 'ECCTIS'
+    | 'ECE'
+    | 'ACS'
+    | 'ENGINEERS_AUSTRALIA'
+    | 'VETASSESS'
+    | 'WES_USA'
+    | 'JOSEF_SILNY';
+  bankStatementAudit?: {
+    sixMonthAverageBalance: number;
+    closingBalance: number;
+    currency: string;
+    volatilityRatio: number;
+    lumpSumsDetected: Array<{
+      date: string;
+      amount: number;
+      percentageOfBalance: number;
+      isOver20PercentThreshold: boolean;
+      description: string;
+    }>;
+    giftDeedChecklistRequired: boolean;
+    giftDeedChecklist: string[];
+    complianceVerdict: 'PASSED_CLEAN' | 'NEEDS_SOURCE_OF_FUNDS_DOCUMENTATION' | 'HIGH_RISK_AIR_DEPOSIT';
+  };
+  ecaValidation?: {
+    targetCountry: string;
+    bodyName: string;
+    isDesignated: boolean;
+    statusLabel: 'OFFICIAL_BODY' | 'NOT_ACCEPTED_BODY' | 'WRONG_COUNTRY_BODY';
+    message: string;
+  };
 }
 
 export interface PoFAnalysis {
@@ -140,7 +239,7 @@ export interface SponsoringEmployer {
   industry: string;
   logoUrl?: string;
   activeVisaRoles: number;
-  sponsorshipTypes: string[]; // e.g. "Skilled Worker", "LMIA Pre-Approved", "EU Blue Card"
+  sponsorshipTypes: string[];
   featuredJobTitle: string;
   location: string;
   salaryRangeUSD: string;
@@ -150,9 +249,9 @@ export interface SponsoringEmployer {
 export interface ImmigrationExpert {
   id: string;
   name: string;
-  title: string; // e.g. "Regulated Canadian Immigration Consultant (RCIC)", "OISC L3 Advisor"
+  title: string;
   licenseNumber: string;
-  accreditationBody: string; // e.g. "CICC", "OISC UK", "Law Society of Ontario"
+  accreditationBody: string;
   countryFocus: TargetCountry[];
   rating: number;
   reviewsCount: number;
@@ -220,12 +319,12 @@ export interface VisaPolicyNotification {
   sources?: { title: string; uri: string }[];
 }
 
-export type BlogTabKey = 
-  | 'upskill' 
-  | 'blue-card' 
-  | 'housing' 
-  | 'banking' 
-  | 'family-school' 
+export type BlogTabKey =
+  | 'upskill'
+  | 'blue-card'
+  | 'housing'
+  | 'banking'
+  | 'family-school'
   | 'reloka-guide';
 
 export interface BlogPracticalStep {
@@ -287,8 +386,8 @@ export interface UniversityApplication {
   contactPhone?: string;
   representativeName: string;
   representativeRole: string;
-  accreditationBody: string; // e.g. "UKVI Student Sponsor (HTS)", "Designated Learning Institution (DLI Canada)", "Anabin / ZAB (Germany)", "Ministry of Higher Education (Luxembourg)", "SEVP / US Dept of Ed", "TEQSA (Australia)"
-  licenseOrDliNumber: string; // e.g. "DLI O193958992", "UKVI-HTS-92810", "Anabin H+ Certified"
+  accreditationBody: string;
+  licenseOrDliNumber: string;
   globalRankEstimated: number;
   postStudyWorkPermitYears: number;
   tuitionFeeRangeUSD: string;
@@ -316,14 +415,14 @@ export interface EmployerApplication {
   contactEmail: string;
   representativeName: string;
   representativeRole: string;
-  registrationNumber: string; // e.g. "Companies House #09128392", "Handelsregister HRB 91823", "Canada Corp #892812", "RCS Luxembourg B18293"
-  sponsorLicenseNumber: string; // e.g. "UKVI Worker Sponsor A-Rating", "LMIA Pre-Approval Letter", "BA Bundesagentur für Arbeit Pre-Check"
-  sponsorshipTypes: string[]; // e.g. "Skilled Worker Visa (CoS)", "LMIA Relocation", "EU Blue Card", "Opportunity Card Conversion"
+  registrationNumber: string;
+  sponsorLicenseNumber: string;
+  sponsorshipTypes: string[];
   activeVisaRolesCount: number;
   featuredJobTitle: string;
   featuredJobSalaryUSD: string;
   featuredJobRequirements: string[];
-  eorPartner: string; // e.g. "Direct Sponsor", "Deel EOR", "Remote.com", "OysterHR", "Papaya Global"
+  eorPartner: string;
   verificationDocFileName?: string;
   verificationDocVerified: boolean;
   status: 'PENDING_REVIEW' | 'APPROVED_PUBLISHED' | 'REJECTED';
@@ -340,10 +439,10 @@ export interface AttorneyApplication {
   email: string;
   phone?: string;
   countryFocus: TargetCountry[];
-  barAssociation: string; // e.g. "SRA ID (UK)", "RAK Berlin / DAV (Germany)", "Law Society of Ontario (LSO)", "OMARA MARN (Australia)", "State Bar (USA)", "Ordem dos Advogados (Portugal)", "Barreau de Luxembourg"
+  barAssociation: string;
   licenseNumber: string;
   yearsInPractice: number;
-  insuranceProvider: string; // e.g. "LawPRO", "Travelers", "Hiscox", "HDI Global", "Aon"
+  insuranceProvider: string;
   insurancePolicyNumber: string;
   insuranceCoverageUSD: number;
   insuranceDocFileName?: string;
@@ -382,7 +481,7 @@ export interface BlogPost {
   interactiveToolType?: 'upskill-calculator' | 'blue-card-checker' | 'housing-checklist' | 'tax-estimator' | 'csa-calculator' | 'reloka-tour';
 }
 
-export interface AiSummaryResult {
+export interface SummaryResult {
   title: string;
   executiveSummary: string;
   keyTakeaways: string[];
@@ -391,8 +490,9 @@ export interface AiSummaryResult {
   affectedCategoriesOrVisas?: string[];
   sourceCitations?: Array<{ title: string; uri?: string }>;
   synthesizedAt: string;
-  modelUsed?: string;
 }
+
+export type AiSummaryResult = SummaryResult;
 
 export interface AiSummaryRequestPayload {
   type: 'NEWS_ARTICLE' | 'NEWS_SEARCH_RESULTS' | 'DIRECTORY_SEARCH_RESULTS' | 'PATHWAY_SEARCH_RESULTS' | 'CUSTOM_SEARCH' | 'ALL_NEWS';
@@ -404,4 +504,3 @@ export interface AiSummaryRequestPayload {
   item?: any;
   customContext?: Record<string, any>;
 }
-

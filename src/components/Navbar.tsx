@@ -1,27 +1,22 @@
 import React, { useState } from 'react';
-import { motion } from 'motion/react';
-import { 
-  Compass, 
-  FileText, 
-  Building2, 
-  ShieldCheck, 
-  Home, 
-  Bot, 
-  Database, 
-  Globe, 
-  UserCheck, 
+import {
+  Compass,
+  FileText,
+  Building2,
+  Globe,
   SlidersHorizontal,
   Sun,
   Moon,
   Tv,
   LogIn,
   LogOut,
-  User as UserIcon,
-  CloudCheck,
   BookOpen,
   Newspaper,
-  Scale,
-  MapPin
+  MessageCircleQuestion,
+  Info,
+  Mail,
+  Menu,
+  X
 } from 'lucide-react';
 import { RelocationProfile } from '../types';
 import { ORIGIN_COUNTRIES, getOriginCountry } from '../data/originCountries';
@@ -30,94 +25,99 @@ import { useLanguage } from '../LanguageContext';
 import { useAuth } from '../AuthContext';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { AuthModal } from './AuthModal';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface NavbarProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
   userProfile: RelocationProfile;
   onOpenOnboarding: () => void;
-  onOpenAttorneyPortal?: () => void;
-  onOpenPartnerPortal?: (tab?: 'UNIVERSITY' | 'EMPLOYER' | 'ATTORNEY') => void;
   onUpdateOriginCountry?: (originCode: string) => void;
-  pendingApplicationsCount?: number;
   selectedCountryFilter: string;
   setSelectedCountryFilter: (country: string) => void;
 }
+
+const DESTINATION_COUNTRIES = [
+  { code: 'CAN', label: '🇨🇦 Canada' },
+  { code: 'DEU', label: '🇩🇪 Germany' },
+  { code: 'GBR', label: '🇬🇧 United Kingdom' },
+  { code: 'LUX', label: '🇱🇺 Luxembourg' },
+  { code: 'NLD', label: '🇳🇱 Netherlands' },
+  { code: 'IRL', label: '🇮🇪 Ireland' },
+  { code: 'PRT', label: '🇵🇹 Portugal' },
+  { code: 'AUS', label: '🇦🇺 Australia' },
+  { code: 'USA', label: '🇺🇸 United States' },
+  { code: 'ARE', label: '🇦🇪 UAE' }
+];
 
 export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
   setActiveTab,
   userProfile,
   onOpenOnboarding,
-  onOpenAttorneyPortal,
-  onOpenPartnerPortal,
   onUpdateOriginCountry,
-  pendingApplicationsCount = 0,
   selectedCountryFilter,
   setSelectedCountryFilter
 }) => {
   const { theme, toggleTheme } = useTheme();
   const { t } = useLanguage();
-  const { user, signOut, loading } = useAuth();
+  const { user, signOut } = useAuth();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const activeOrigin = getOriginCountry(userProfile.nationality || userProfile.localCurrency || 'IND');
+  const activeOrigin = getOriginCountry(userProfile.nationality || userProfile.localCurrency || 'NGA');
 
   const navItems = [
-    { id: 'eligibility', label: t('nav.eligibility', 'Eligibility & Pathways'), icon: Compass, badge: t('badge.aiEngine', 'AI Engine') },
-    { id: 'news', label: t('nav.news', 'Global Mobility News'), icon: Newspaper, badge: t('badge.liveSearch', 'Live Search') },
-    { id: 'documents', label: t('nav.documents', 'Document & PoF Vault'), icon: FileText, badge: t('badge.ocr', 'OCR') },
-    { id: 'directory', label: t('nav.directory', 'Accredited Placement'), icon: Building2 },
-    { id: 'escrow', label: t('nav.escrow', 'Escrow Marketplace'), icon: ShieldCheck, badge: t('badge.protected', 'Protected') },
-    { id: 'settlement', label: t('nav.settlement', 'Post-Arrival Concierge'), icon: Home },
-    { id: 'blog', label: t('nav.blog', 'Luxembourg & Reloka Guide'), icon: BookOpen, badge: t('badge.luxGuide', '6 Guides') },
-    { id: 'coach', label: t('nav.coach', 'AI Migration Coach'), icon: Bot, badge: t('badge.gemini', 'Gemini') },
-    { id: 'tutorials', label: t('nav.tutorials', 'Video Tutorials'), icon: Tv, badge: '4 Guides' },
-    { id: 'system', label: t('nav.system', 'System Architecture'), icon: Database, badge: t('badge.api', 'API') }
+    { id: 'eligibility', label: t('nav.eligibility', 'Check Your Eligibility'), icon: Compass },
+    { id: 'documents', label: t('nav.documents', 'My Documents'), icon: FileText },
+    { id: 'news', label: t('nav.news', 'Immigration News'), icon: Newspaper },
+    { id: 'coach', label: t('nav.coach', 'Ask a Question'), icon: MessageCircleQuestion },
+    { id: 'directory', label: t('nav.directory', 'Schools & Employers'), icon: Building2 },
+    { id: 'blog', label: t('nav.blog', 'Guides'), icon: BookOpen },
+    { id: 'tutorials', label: t('nav.tutorials', 'Videos'), icon: Tv },
+    { id: 'about', label: t('nav.about', 'About'), icon: Info },
+    { id: 'contact', label: t('nav.contact', 'Contact'), icon: Mail }
   ];
+
+  const handleNavSelect = (tabId: string) => {
+    setActiveTab(tabId);
+    setIsMobileMenuOpen(false);
+  };
 
   return (
     <header className="sticky top-0 z-40 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 shadow-sm transition-colors duration-200">
-      {/* Top Banner */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20">
-          {/* Logo & Platform Name */}
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white font-extrabold text-xl shadow-sm">
+      {/* Top Bar */}
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between min-h-[68px] py-2 gap-2">
+          {/* Logo */}
+          <button
+            type="button"
+            onClick={() => handleNavSelect('eligibility')}
+            className="flex items-center space-x-2.5 text-left min-h-[44px] cursor-pointer shrink-0"
+          >
+            <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-white font-extrabold text-xl shadow-sm shrink-0">
               R
             </div>
             <div>
-              <div className="flex items-center space-x-2">
-                <span className="font-extrabold text-2xl tracking-tight text-slate-900 dark:text-white">
-                  RELOKA<span className="text-blue-600 underline decoration-2 underline-offset-4">ENGINE</span>
-                </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 uppercase tracking-wider">
-                  {t('app.activeBadge', 'v1.0 ACTIVE')}
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 hidden sm:block font-medium">
-                {t('app.tagline', 'AI-Native Global Migration & Placement Engine')}
-              </p>
-            </div>
-          </div>
-
-          {/* User Profile Quick Bar, Language Switcher, Dark Mode Toggle, Origin Country & Target Filter */}
-          <div className="flex items-center space-x-2 sm:space-x-3">
-            {/* Origin Talent Country & Home Currency Filter */}
-            <div className="hidden md:flex items-center space-x-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-700 dark:text-slate-300 shadow-2xs">
-              <span className="text-sm shrink-0">{activeOrigin.flagEmoji}</span>
-              <span className="font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px] hidden xl:inline">
-                Origin:
+              <span className="font-extrabold text-xl sm:text-2xl tracking-tight text-slate-900 dark:text-white block leading-none">
+                RELOKA
               </span>
+              <span className="text-xs text-slate-500 dark:text-slate-400 hidden sm:block font-medium mt-0.5">
+                {t('app.tagline', 'Simple Immigration & Visa Guide')}
+              </span>
+            </div>
+          </button>
+
+          {/* Right Controls */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
+            {/* Home Country Selector (Desktop) */}
+            <div className="hidden lg:flex items-center space-x-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3 min-h-[44px] text-sm">
+              <span className="text-base shrink-0">{activeOrigin.flagEmoji}</span>
               <select
+                aria-label="Home Country"
                 value={activeOrigin.code}
-                onChange={(e) => {
-                  if (onUpdateOriginCountry) {
-                    onUpdateOriginCountry(e.target.value);
-                  }
-                }}
-                className="bg-transparent text-slate-900 dark:text-slate-100 font-bold focus:outline-none cursor-pointer max-w-[130px] truncate text-xs"
-                title={`Talent Origin: ${activeOrigin.name} (${activeOrigin.currency})`}
+                onChange={(e) => onUpdateOriginCountry?.(e.target.value)}
+                className="bg-transparent text-slate-900 dark:text-slate-100 font-semibold focus:outline-none cursor-pointer max-w-[130px] text-sm"
               >
                 {ORIGIN_COUNTRIES.map((c) => (
                   <option key={c.code} value={c.code} className="bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
@@ -127,168 +127,219 @@ export const Navbar: React.FC<NavbarProps> = ({
               </select>
             </div>
 
-            {/* Target Country Filter */}
-            <div className="hidden lg:flex items-center space-x-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-700 dark:text-slate-300">
-              <Globe className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              <span className="font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px]">
-                {t('header.target', 'Target:')}
-              </span>
+            {/* Target Country Filter (Desktop) */}
+            <div className="hidden xl:flex items-center space-x-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3 min-h-[44px] text-sm">
+              <Globe className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
               <select
+                aria-label="Filter by country"
                 value={selectedCountryFilter}
                 onChange={(e) => setSelectedCountryFilter(e.target.value)}
-                className="bg-transparent text-slate-900 dark:text-slate-100 font-bold focus:outline-none cursor-pointer"
+                className="bg-transparent text-slate-900 dark:text-slate-100 font-semibold focus:outline-none cursor-pointer text-sm"
               >
-                <option value="ALL" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">{t('header.allDestinations', 'All Global Destinations')}</option>
-                <option value="CAN" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">🇨🇦 Canada</option>
-                <option value="DEU" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">🇩🇪 Germany</option>
-                <option value="GBR" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">🇬🇧 United Kingdom</option>
-                <option value="LUX" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">🇱🇺 Luxembourg</option>
-                <option value="PRT" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">🇵🇹 Portugal</option>
-                <option value="USA" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">🇺🇸 United States</option>
-                <option value="AUS" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">🇦🇺 Australia</option>
-                <option value="NLD" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">🇳🇱 Netherlands</option>
-                <option value="IRL" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">🇮🇪 Ireland</option>
-                <option value="ARE" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">🇦🇪 United Arab Emirates</option>
+                <option value="ALL" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+                  {t('header.allDestinations', 'All 10 Countries')}
+                </option>
+                {DESTINATION_COUNTRIES.map((c) => (
+                  <option key={c.code} value={c.code} className="bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+                    {c.label}
+                  </option>
+                ))}
               </select>
             </div>
 
-            {/* i18n Language Switcher */}
-            <LanguageSwitcher />
+            <div className="hidden sm:block">
+              <LanguageSwitcher />
+            </div>
 
-            {/* Direct Partner Portal (Universities, Employers & Attorneys) Onboarding Trigger */}
-            {(onOpenPartnerPortal || onOpenAttorneyPortal) && (
-              <button
-                onClick={() => onOpenPartnerPortal ? onOpenPartnerPortal('UNIVERSITY') : onOpenAttorneyPortal?.()}
-                className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-bold transition-all active:scale-95 cursor-pointer"
-                title="For Universities, Employers & Legal Professionals / Partner Portal"
-              >
-                <Building2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                <span className="hidden xl:inline">Partner Portal</span>
-                <span className="xl:hidden hidden sm:inline">Partners</span>
-                {pendingApplicationsCount > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full bg-indigo-600 text-white text-[9px] font-mono font-black">
-                    {pendingApplicationsCount}
-                  </span>
-                )}
-              </button>
-            )}
+            <div className="hidden md:block">
+              <PWAInstallButton />
+            </div>
 
-            {/* Dark Mode Toggle Button */}
+            {/* Dark Mode Toggle */}
             <button
+              type="button"
               onClick={toggleTheme}
-              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              aria-label="Toggle Theme"
-              className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-all flex items-center justify-center active:scale-95 cursor-pointer"
+              title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+              aria-label="Toggle dark mode"
+              className="min-w-[44px] min-h-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center cursor-pointer"
             >
               {theme === 'dark' ? (
-                <Sun className="w-4 h-4 text-amber-400" />
+                <Sun className="w-5 h-5 text-amber-400" />
               ) : (
-                <Moon className="w-4 h-4 text-slate-600" />
+                <Moon className="w-5 h-5 text-slate-600" />
               )}
             </button>
 
-            {/* Profile & Cloud Auth Button */}
+            {/* Your Details Button */}
+            <button
+              type="button"
+              onClick={onOpenOnboarding}
+              className="min-h-[44px] flex items-center gap-2 bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-700 text-white text-sm font-bold px-3 sm:px-4 rounded-xl transition-colors cursor-pointer"
+            >
+              <SlidersHorizontal className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline">{t('header.profile', 'Your Details')}</span>
+              <span className="sm:hidden">Details</span>
+            </button>
+
+            {/* Sign In / Out (Desktop) */}
             {user ? (
-              <div className="flex items-center space-x-2">
-                <button
-                  onClick={onOpenOnboarding}
-                  className="flex items-center space-x-2.5 bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-700 text-white text-xs font-semibold px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl transition-all shadow-sm border border-slate-800 dark:border-blue-500 active:scale-95 cursor-pointer"
-                  title="Edit Migration Profile"
-                >
-                  <div className="w-5 h-5 rounded-full bg-emerald-500 text-white font-black text-[10px] flex items-center justify-center shrink-0">
-                    {user.displayName ? user.displayName[0].toUpperCase() : user.email ? user.email[0].toUpperCase() : 'U'}
-                  </div>
-                  <div className="text-left hidden sm:block">
-                    <p className="font-bold text-white leading-none truncate max-w-[110px]">
-                      {user.displayName || userProfile.fullName || 'My Account'}
-                    </p>
-                    <p className="text-[10px] text-emerald-300 dark:text-emerald-200 leading-none mt-1 flex items-center space-x-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                      <span>Cloud Synced</span>
-                    </p>
-                  </div>
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400 dark:text-blue-200 ml-1" />
-                </button>
-
-                <button
-                  onClick={() => signOut()}
-                  title="Sign out of Firebase"
-                  className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-600 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 transition-all active:scale-95 cursor-pointer"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => signOut()}
+                title="Sign out"
+                aria-label="Sign out"
+                className="hidden sm:flex min-w-[44px] min-h-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-600 hover:text-rose-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 items-center justify-center cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
             ) : (
-              <div className="flex items-center space-x-2">
-                <button
-                  onClick={() => setIsAuthModalOpen(true)}
-                  className="flex items-center space-x-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 sm:py-2.5 rounded-xl transition-all shadow-sm active:scale-95 cursor-pointer"
-                >
-                  <LogIn className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Sign In / Sync</span>
-                  <span className="sm:hidden">Login</span>
-                </button>
-
-                <button
-                  onClick={onOpenOnboarding}
-                  title="Quick Profile Setup"
-                  className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-all active:scale-95 cursor-pointer"
-                >
-                  <SlidersHorizontal className="w-4 h-4" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setIsAuthModalOpen(true)}
+                className="hidden sm:flex min-h-[44px] items-center gap-1.5 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-sm font-bold px-3.5 rounded-xl transition-colors cursor-pointer"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>Sign In</span>
+              </button>
             )}
+
+            {/* Mobile Hamburger Menu Button */}
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={isMobileMenuOpen}
+              className="md:hidden min-w-[44px] min-h-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-800 dark:text-slate-100 cursor-pointer"
+            >
+              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Auth Modal */}
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
-      />
-
-
-      {/* Navigation Tabs */}
-      <div className="bg-slate-50 dark:bg-slate-900/90 border-t border-slate-200 dark:border-slate-800 overflow-x-auto scrollbar-none">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-1.5 py-2">
+      {/* Desktop Navigation Tabs */}
+      <nav aria-label="Main navigation" className="hidden md:block bg-slate-50 dark:bg-slate-900/90 border-t border-slate-200 dark:border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap gap-1.5 py-2">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             return (
               <button
                 key={item.id}
-                onClick={() => setActiveTab(item.id)}
-                className={`relative flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider whitespace-nowrap transition-colors duration-150 cursor-pointer ${
+                type="button"
+                onClick={() => handleNavSelect(item.id)}
+                className={`min-h-[44px] flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition-colors cursor-pointer ${
                   isActive
-                    ? 'text-white'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800/80'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800'
                 }`}
               >
-                {isActive && (
-                  <motion.div
-                    layoutId="activeTabIndicator"
-                    className="absolute inset-0 bg-blue-600 rounded-xl shadow-xs"
-                    transition={{ type: "spring", stiffness: 500, damping: 38 }}
-                  />
-                )}
-                <span className="relative z-10 flex items-center space-x-2">
-                  <Icon className={`w-4 h-4 transition-colors ${isActive ? 'text-white' : 'text-slate-500 dark:text-slate-400'}`} />
-                  <span>{item.label}</span>
-                  {item.badge && (
-                    <span className={`text-[9px] px-1.5 py-0.5 rounded font-mono font-bold uppercase transition-colors ${
-                      isActive ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
-                    }`}>
-                      {item.badge}
-                    </span>
-                  )}
-                </span>
+                <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-slate-500 dark:text-slate-400'}`} />
+                <span>{item.label}</span>
               </button>
             );
           })}
         </div>
-      </div>
+      </nav>
+
+      {/* Mobile Slide-Down Drawer Menu */}
+      {isMobileMenuOpen && (
+        <div className="md:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-4 space-y-4 max-h-[80vh] overflow-y-auto shadow-xl">
+          {/* Mobile Country Filters */}
+          <div className="grid grid-cols-1 gap-3">
+            <div>
+              <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">
+                Home Country
+              </label>
+              <select
+                value={activeOrigin.code}
+                onChange={(e) => onUpdateOriginCountry?.(e.target.value)}
+                className="w-full min-h-[44px] px-3 py-2 text-base rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold"
+              >
+                {ORIGIN_COUNTRIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.flagEmoji} {c.name} ({c.currency})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">
+                Country Filter
+              </label>
+              <select
+                value={selectedCountryFilter}
+                onChange={(e) => setSelectedCountryFilter(e.target.value)}
+                className="w-full min-h-[44px] px-3 py-2 text-base rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold"
+              >
+                <option value="ALL">All 10 Countries</option>
+                {DESTINATION_COUNTRIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Mobile Menu Links */}
+          <div className="grid grid-cols-1 gap-1.5">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleNavSelect(item.id)}
+                  className={`min-h-[48px] w-full flex items-center gap-3 px-4 py-3 rounded-xl text-base font-bold text-left transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-blue-600 text-white'
+                      : 'text-slate-800 dark:text-slate-100 bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <Icon className="w-5 h-5 shrink-0" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <LanguageSwitcher />
+            <PWAInstallButton />
+            {user ? (
+              <button
+                type="button"
+                onClick={() => {
+                  signOut();
+                  setIsMobileMenuOpen(false);
+                }}
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold text-sm flex items-center gap-2 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Sign Out</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  setIsAuthModalOpen(true);
+                }}
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-sm flex items-center gap-2 cursor-pointer"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>Sign In / Save</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Auth Modal */}
+      <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
     </header>
   );
 };
-

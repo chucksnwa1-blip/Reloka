@@ -1,32 +1,32 @@
-import { 
-  RelocationProfile, 
-  VisaPathway, 
-  UniversityInstitution, 
-  SponsoringEmployer, 
-  ImmigrationExpert, 
-  EscrowContract, 
+import {
+  RelocationProfile,
+  VisaPathway,
+  UniversityInstitution,
+  SponsoringEmployer,
+  ImmigrationExpert,
+  EscrowContract,
   SettlementGuideItem,
   DocumentRecord
 } from '../types';
-import { 
-  EXPANDED_VISA_PATHWAYS, 
-  EXPANDED_UNIVERSITIES, 
-  EXPANDED_SPONSORING_EMPLOYERS, 
-  EXPANDED_IMMIGRATION_EXPERTS 
+import {
+  EXPANDED_VISA_PATHWAYS,
+  EXPANDED_UNIVERSITIES,
+  EXPANDED_SPONSORING_EMPLOYERS,
+  EXPANDED_IMMIGRATION_EXPERTS
 } from './expandedDirectoryData';
 
 export const DEFAULT_USER_PROFILE: RelocationProfile = {
   id: 'usr_88291029',
   fullName: 'Amina Abubakar',
   email: 'amina.a@example.com',
-  nationality: 'NGN', // Nigeria
-  currentCountry: 'NGN',
+  nationality: 'NGA',
+  currentCountry: 'NGA',
   age: 29,
   highestEducation: 'MASTERS',
   fieldOfStudy: 'Computer Science & Software Engineering',
   yearsExperience: 5,
   currentOccupation: 'Senior Software Engineer',
-  nocIscoCode: 'NOC 21231 - Software Engineers and Designers',
+  nocIscoCode: 'Software Engineer',
   languageProficiency: {
     testType: 'IELTS',
     listening: 8.5,
@@ -36,14 +36,14 @@ export const DEFAULT_USER_PROFILE: RelocationProfile = {
     overall: 8.0,
     clbLevel: 10
   },
-  proofOfFundsLocal: 35000000, // 35,000,000 NGN
+  proofOfFundsLocal: 35000000,
   localCurrency: 'NGN',
-  proofOfFundsUSD: 23500, // ~$23,500 USD
-  targetCountries: ['CAN', 'DEU', 'GBR', 'LUX', 'USA', 'AUS', 'PRT', 'NLD', 'IRL', 'ARE'],
+  proofOfFundsUSD: 23443,
+  targetCountries: ['CAN', 'DEU', 'GBR', 'LUX', 'NLD', 'IRL', 'PRT', 'AUS', 'USA', 'ARE'],
   preferredStream: 'WORK_PERMIT',
   familyMembersCount: 1,
   hasJobOffer: false,
-  updatedAt: new Date().toISOString()
+  updatedAt: '2026-12-07T00:00:00Z'
 };
 
 export const INITIAL_VISA_PATHWAYS: VisaPathway[] = EXPANDED_VISA_PATHWAYS;
@@ -54,105 +54,66 @@ export const INITIAL_SPONSORING_EMPLOYERS: SponsoringEmployer[] = EXPANDED_SPONS
 
 export const INITIAL_IMMIGRATION_EXPERTS: ImmigrationExpert[] = EXPANDED_IMMIGRATION_EXPERTS;
 
-export const INITIAL_ESCROW_CONTRACTS: EscrowContract[] = [
-  {
-    id: 'esc_9021',
-    expertId: 'exp_rcic_sarah',
-    expertName: 'Sarah Jenkins, RCIC',
-    expertTitle: 'Regulated Canadian Immigration Consultant (R709212)',
-    clientName: 'Amina Abubakar',
-    serviceTitle: 'Express Entry Profile Audit & Document Verification',
-    totalAmountUSD: 650,
-    fundedAmountUSD: 650,
-    releasedAmountUSD: 250,
-    status: 'IN_PROGRESS',
-    createdAt: '2026-08-01',
-    milestones: [
-      {
-        id: 'ms_1',
-        title: 'Milestone 1: Credential & ECA Audit',
-        description: 'Review WES transcript evaluation and verify IELTS score report validity.',
-        amountUSD: 250,
-        status: 'APPROVED',
-        dueDate: '2026-08-05'
-      },
-      {
-        id: 'ms_2',
-        title: 'Milestone 2: Employment Reference Letter Compliance',
-        description: 'Format employer reference letters against NOC 21231 duty descriptions.',
-        amountUSD: 200,
-        status: 'FUNDED',
-        dueDate: '2026-08-15'
-      },
-      {
-        id: 'ms_3',
-        title: 'Milestone 3: Final Submission Check & Profile Lock',
-        description: 'Final check before submission to IRCC pool.',
-        amountUSD: 200,
-        status: 'PENDING',
-        dueDate: '2026-08-25'
-      }
-    ]
-  }
-];
+// Hidden / coming soon: no fake active contracts
+export const INITIAL_ESCROW_CONTRACTS: EscrowContract[] = [];
 
 export const INITIAL_DOCUMENTS: DocumentRecord[] = [
   {
     id: 'doc_1',
-    title: 'International Passport Data Page',
+    title: 'International Passport Data Page (Sample)',
     category: 'PASSPORT',
-    fileName: 'Amina_Abubakar_Passport_2026.pdf',
+    fileName: 'Sample_Passport.pdf',
     fileSize: '1.4 MB',
-    uploadDate: '2026-08-02',
-    status: 'VERIFIED',
-    verificationScore: 98,
-    ocrExtractedData: {
-      'Passport Number': 'A09128831',
-      'Full Name': 'Amina Abubakar',
-      'Nationality': 'Nigerian (NGN)',
-      'Date of Birth': '1997-04-12',
-      'Expiry Date': '2031-09-15',
-      'MRZ Verification': 'VALID (3-Line Standard)'
+    uploadDate: '2026-12-01',
+    status: 'CHECKED_BY_YOU',
+    userChecked: true,
+    extractedInfo: {
+      Note: 'Sample checklist item. Upload your own file to track it here.'
     },
-    validationNotes: ['Passport validity > 6 months required by all embassy portals. Valid until 2031.']
+    validationNotes: ['Check that your passport has at least 6 months left before expiry.']
   },
   {
     id: 'doc_2',
-    title: 'WES Credential Evaluation Report',
+    title: 'Education Evaluation Report (WES / ZAB / Ecctis)',
     category: 'CREDENTIAL_EVALUATION',
-    fileName: 'WES_ECA_Evaluation_Report.pdf',
+    fileName: 'Sample_ECA_Report.pdf',
     fileSize: '820 KB',
-    uploadDate: '2026-08-04',
-    status: 'VERIFIED',
-    verificationScore: 95,
-    ocrExtractedData: {
-      'Evaluation Body': 'World Education Services (WES Canada)',
-      'Canadian Equivalent': 'Master of Science (4-year Degree + Graduate Diploma)',
-      'Institutional Accreditation': 'Verified Recognized Institution'
+    uploadDate: '2026-12-02',
+    status: 'CHECKED_BY_YOU',
+    userChecked: true,
+    credentialBody: 'WES',
+    extractedInfo: {
+      Note: 'Sample checklist item. Only official bodies count for each country.'
     },
-    validationNotes: ['ECA confirms 4-year Bachelor + Master equivalent in Canada. Yields maximum CRS education points (23).']
+    validationNotes: ['Make sure you choose the official evaluation body for the country you apply to.']
   },
   {
     id: 'doc_3',
-    title: 'Local Bank Statement (First Bank NGN)',
+    title: 'Bank Statement (6 Months)',
     category: 'BANK_STATEMENT',
-    fileName: 'FirstBank_6Month_Statement.pdf',
+    fileName: 'Sample_Bank_Statement.pdf',
     fileSize: '3.1 MB',
-    uploadDate: '2026-08-10',
-    status: 'VERIFIED',
-    verificationScore: 91,
-    ocrExtractedData: {
-      'Bank Name': 'First Bank Nigeria PLC',
-      'Closing Balance': '35,000,000 NGN',
-      'USD Equivalent': '$23,500.00 USD',
-      'Monthly Average Balance': '32,400,000 NGN',
-      'Unusual Lump Sums Detected': 'NO'
+    uploadDate: '2026-12-03',
+    status: 'UPLOADED',
+    userChecked: false,
+    extractedInfo: {
+      Note: 'Keep regular savings over time and avoid sudden unexplained large deposits.'
     },
-    validationNotes: [
-      'Exceeds Canada Express Entry 1-person threshold ($10,200 USD / $13,757 CAD).',
-      'Exceeds Germany Opportunity Card Blocked Account requirement (€11,904 EUR / ~$12,900 USD).'
-    ],
-    credentialBody: 'WES'
+    validationNotes: ['Compare your savings against the country rule on the right.']
+  },
+  {
+    id: 'doc_4',
+    title: 'Work Reference Letter',
+    category: 'EMPLOYMENT_LETTER',
+    fileName: 'Sample_Work_Letter.pdf',
+    fileSize: '1.2 MB',
+    uploadDate: '2026-12-04',
+    status: 'NEEDS_INFO',
+    userChecked: false,
+    extractedInfo: {
+      Note: 'Should show job title, start and end dates, weekly hours, salary, and duties.'
+    },
+    validationNotes: ['Ask HR to sign on official company letterhead with contact details.']
   }
 ];
 
@@ -160,72 +121,49 @@ export const SETTLEMENT_GUIDES: SettlementGuideItem[] = [
   {
     id: 'sg_1',
     category: 'BANKING',
-    title: 'Cross-Border Bank Account Setup (Pre-Arrival)',
-    providerOrStep: 'Wise Multi-Currency / Revolut / RBC International',
-    estimatedTime: '2 - 3 business days',
+    title: 'Opening a Bank Account',
+    providerOrStep: 'Local banks or multi-currency accounts',
+    estimatedTime: '2 - 7 business days',
     costUSD: 0,
-    description: 'Open a target currency account (EUR, CAD, GBP) prior to departure to deposit relocation funds and receive salary seamlessly.',
+    description: 'Set up a way to hold local currency and receive paychecks after you arrive.',
     checklist: [
-      'Generate proof of address document',
-      'Provide verified passport copy and visa approval letter',
-      'Activate account and order physical debit card to temporary address'
+      'Passport and visa/residence permit',
+      'Proof of local address',
+      'Tax ID once issued'
     ],
-    partnerLinks: [
-      { name: 'Wise Borderless Account', url: 'https://wise.com' },
-      { name: 'Revolut Global Banking', url: 'https://revolut.com' }
-    ]
+    partnerLinks: []
   },
   {
     id: 'sg_2',
     category: 'HOUSING',
-    title: 'Temporary & Long-Term Housing Finder',
-    providerOrStep: 'Spotahome / Wunderflats (Germany) / Rentals.ca (Canada)',
-    estimatedTime: '1 - 2 weeks',
+    title: 'Finding Short-Term & Long-Term Housing',
+    providerOrStep: 'Short-term arrival stay before signing a 1-year lease',
+    estimatedTime: '1 - 4 weeks',
     costUSD: 800,
-    description: 'Secure verified short-term accommodation for the first 30 days while scheduling physical viewings for long-term lease registration (Anmeldung in Germany).',
+    description: 'Book temporary housing for your first few weeks, then inspect apartments in person before paying a deposit.',
     checklist: [
-      'Filter apartments by registration eligibility (Anmeldung allowed in Germany)',
-      'Verify landlord credentials and avoid wire transfer scams',
-      'Obtain formal landlord confirmation (Wohnungsgeberbestätigung)'
+      'Confirm whether the lease allows city address registration',
+      'Never wire money before seeing the home or verifying the landlord',
+      'Keep written rental receipts'
     ],
-    partnerLinks: [
-      { name: 'Wunderflats Furnished Apartments', url: 'https://wunderflats.com' },
-      { name: 'Spotahome Verified Rentals', url: 'https://spotahome.com' }
-    ]
+    partnerLinks: []
   },
   {
     id: 'sg_3',
     category: 'TAX_LEGAL',
-    title: 'Tax ID Registration (SIN / Steuer-ID / NIN)',
-    providerOrStep: 'Service Canada / Finanzamt Deutschland / HMRC UK',
-    estimatedTime: '1 - 5 days post-arrival',
+    title: 'Tax Number & Local Registration',
+    providerOrStep: 'Government tax & city registration offices',
+    estimatedTime: '1 - 14 days after arrival',
     costUSD: 0,
-    description: 'Mandatory government tax identification setup required before your first paycheck or opening local municipal accounts.',
+    description: 'Register your address and get your tax ID so employers can pay your salary legally.',
     checklist: [
-      'Book appointment at municipal service center (Bürgeramt/Service Canada)',
-      'Bring work permit / COPR, passport, and lease agreement',
-      'Receive official ID letter for employer payroll submission'
+      'Book appointment at the local city office or tax portal',
+      'Bring passport, visa, and signed lease',
+      'Give your tax ID to your employer'
     ],
     partnerLinks: [
-      { name: 'Service Canada SIN Online Portal', url: 'https://canada.ca/sin' },
-      { name: 'Finanzamt Steuer-ID Guide', url: 'https://bzst.de' }
-    ]
-  },
-  {
-    id: 'sg_4',
-    category: 'COMMUNITY',
-    title: 'Reloka Buddy & Expat Mentorship Network',
-    providerOrStep: 'Reloka Local Expat Chapter',
-    estimatedTime: 'Immediate access',
-    costUSD: 0,
-    description: 'Connect with verified migrants from your home country who have successfully settled in your target city for peer advice on local transport, grocery markets, and schools.',
-    checklist: [
-      'Select city chapter (e.g. Toronto, Munich, London, Luxembourg City)',
-      'Join verified WhatsApp/Discord expat group',
-      'Schedule 1-on-1 coffee chat with a verified Reloka Ambassador'
-    ],
-    partnerLinks: [
-      { name: 'Reloka Global Expat Network', url: 'https://reloka.io/community' }
+      { name: 'Canada SIN (canada.ca)', url: 'https://www.canada.ca/en/employment-social-development/services/sin.html' },
+      { name: 'Germany Tax Guide (make-it-in-germany.com)', url: 'https://www.make-it-in-germany.com/en/living-in-germany/money-insurance/taxes' }
     ]
   }
 ];
