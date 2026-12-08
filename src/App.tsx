@@ -1,18 +1,22 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Navbar } from './components/Navbar';
+import { HomePage } from './components/HomePage';
 import { OnboardingModal } from './components/OnboardingModal';
 import { EligibilityEngine } from './components/EligibilityEngine';
+import { VisaProgressTimeline } from './components/VisaProgressTimeline';
 import { GlobalMobilityNews } from './components/GlobalMobilityNews';
 import { DocumentHub } from './components/DocumentHub';
 import { AccreditedDirectory } from './components/AccreditedDirectory';
-import { EscrowMarketplace } from './components/EscrowMarketplace';
+import { AvoidScamsPage } from './components/AvoidScamsPage';
 import { SettlementConcierge } from './components/SettlementConcierge';
 import { AiMigrationCoach } from './components/AiMigrationCoach';
 import { TutorialsSection } from './components/TutorialsSection';
 import { LuxembourgBlog } from './components/LuxembourgBlog';
 import { AboutPage } from './components/AboutPage';
 import { ContactPage } from './components/ContactPage';
+import { RoadmapPage } from './components/RoadmapPage';
+import { RoadmapAdminPage } from './components/RoadmapAdminPage';
 import { WalkthroughWidget } from './components/WalkthroughWidget';
 import { AttorneyOnboardingModal } from './components/AttorneyOnboardingModal';
 import { UnifiedPartnerModal } from './components/UnifiedPartnerModal';
@@ -23,8 +27,6 @@ import {
   saveUserProfileToFirestore,
   getUserDocumentsFromFirestore,
   saveDocumentToFirestore,
-  getUserEscrowContractsFromFirestore,
-  saveEscrowContractToFirestore,
   saveAttorneyApplicationToFirestore,
   getAttorneyApplicationsFromFirestore,
   updateAttorneyApplicationStatusInFirestore,
@@ -42,7 +44,6 @@ import {
   INITIAL_UNIVERSITIES,
   INITIAL_SPONSORING_EMPLOYERS,
   INITIAL_IMMIGRATION_EXPERTS,
-  INITIAL_ESCROW_CONTRACTS,
   INITIAL_DOCUMENTS,
   SETTLEMENT_GUIDES
 } from './data/mockDatabase';
@@ -61,7 +62,6 @@ import {
 import {
   RelocationProfile,
   DocumentRecord,
-  EscrowContract,
   ImmigrationExpert,
   AttorneyApplication,
   UniversityApplication,
@@ -72,7 +72,16 @@ import {
 
 export default function App() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<string>('eligibility');
+  const [activeTab, setActiveTab] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const t = params.get('tab');
+      if (t === 'admin' || window.location.hash === '#admin') return 'admin';
+      if (t === 'roadmap') return 'roadmap';
+    }
+    return 'home';
+  });
+  const [selectedJourneyPathwayId, setSelectedJourneyPathwayId] = useState<string>('pw_can_express_entry');
   const [userProfile, setUserProfile] = useState<RelocationProfile>(() => {
     const urlOrigin = detectOriginFromUrl();
     if (typeof window !== 'undefined') {
@@ -120,14 +129,12 @@ export default function App() {
 
   // State backed by single source of truth
   const [documents, setDocuments] = useState<DocumentRecord[]>(INITIAL_DOCUMENTS);
-  const [contracts, setContracts] = useState<EscrowContract[]>(INITIAL_ESCROW_CONTRACTS);
   const [experts, setExperts] = useState<ImmigrationExpert[]>(INITIAL_IMMIGRATION_EXPERTS);
   const [attorneyApplications, setAttorneyApplications] = useState<AttorneyApplication[]>([]);
   const [universityApplications, setUniversityApplications] = useState<UniversityApplication[]>([]);
   const [employerApplications, setEmployerApplications] = useState<EmployerApplication[]>([]);
   const [universitiesList, setUniversitiesList] = useState<UniversityInstitution[]>(INITIAL_UNIVERSITIES);
   const [employersList, setEmployersList] = useState<SponsoringEmployer[]>(INITIAL_SPONSORING_EMPLOYERS);
-  const [selectedExpertToBook, setSelectedExpertToBook] = useState<ImmigrationExpert | null>(null);
 
   // Fetch cached official thresholds from server
   useEffect(() => {
@@ -195,9 +202,6 @@ export default function App() {
 
         const cloudDocs = await getUserDocumentsFromFirestore(user!.uid);
         if (cloudDocs?.length) setDocuments(cloudDocs);
-
-        const cloudContracts = await getUserEscrowContractsFromFirestore(user!.uid);
-        if (cloudContracts?.length) setContracts(cloudContracts);
       } catch (err) {
         console.error('Could not load saved profile:', err);
       }
@@ -238,6 +242,14 @@ export default function App() {
     handleSaveProfile(updated);
   };
 
+  const handleStartJourneyForRoute = (pathwayId: string) => {
+    setSelectedJourneyPathwayId(pathwayId);
+    setActiveTab('journey');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const handleAddDocument = async (newDoc: DocumentRecord) => {
     setDocuments((prev) => [newDoc, ...prev]);
     if (user) {
@@ -260,29 +272,6 @@ export default function App() {
         return { ...d, userChecked: nextChecked, status: nextStatus };
       })
     );
-  };
-
-  const handleBookExpertFromDirectory = (expert: ImmigrationExpert) => {
-    setSelectedExpertToBook(expert);
-    setActiveTab('escrow');
-  };
-
-  const handleUpdateContract = async (updatedContract: EscrowContract) => {
-    setContracts((prev) => prev.map((c) => (c.id === updatedContract.id ? updatedContract : c)));
-    if (user) {
-      try {
-        await saveEscrowContractToFirestore(user.uid, updatedContract);
-      } catch {}
-    }
-  };
-
-  const handleAddNewContract = async (newContract: EscrowContract) => {
-    setContracts((prev) => [newContract, ...prev]);
-    if (user) {
-      try {
-        await saveEscrowContractToFirestore(user.uid, newContract);
-      } catch {}
-    }
   };
 
   const handleAttorneyApplicationSubmitted = async (app: AttorneyApplication) => {
@@ -440,7 +429,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased selection:bg-blue-600 selection:text-white transition-colors duration-200">
+    <div className="min-h-screen overflow-x-hidden bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased selection:bg-[#0f3d5e] selection:text-white transition-colors duration-200">
       <Navbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -460,6 +449,20 @@ export default function App() {
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.16 }}
           >
+            {activeTab === 'home' && (
+              <HomePage
+                userProfile={userProfile}
+                pathways={evaluatedPathways}
+                onUpdateOriginCountry={handleUpdateOriginCountry}
+                onNavigate={(tab) => {
+                  setActiveTab(tab);
+                  if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onStartJourneyForRoute={handleStartJourneyForRoute}
+                onOpenOnboarding={() => setIsOnboardingOpen(true)}
+              />
+            )}
+
             {activeTab === 'eligibility' && (
               <EligibilityEngine
                 userProfile={userProfile}
@@ -471,6 +474,50 @@ export default function App() {
                 cachedThresholds={cachedThresholds}
                 onCachedThresholdsUpdate={setCachedThresholds}
                 onOpenProfile={() => setIsOnboardingOpen(true)}
+                onStartJourney={handleStartJourneyForRoute}
+                onOpenRoadmap={(pathwayId) => {
+                  setSelectedJourneyPathwayId(pathwayId);
+                  setActiveTab('roadmap');
+                  if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+            )}
+
+            {activeTab === 'roadmap' && (
+              <RoadmapPage
+                userProfile={userProfile}
+                pathways={evaluatedPathways}
+                documents={documents}
+                cachedThresholds={cachedThresholds}
+                selectedRouteId={selectedJourneyPathwayId}
+                onSelectRouteId={setSelectedJourneyPathwayId}
+                onOpenOnboarding={() => setIsOnboardingOpen(true)}
+                onNavigate={(tab) => {
+                  setActiveTab(tab);
+                  if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+            )}
+
+            {activeTab === 'admin' && <RoadmapAdminPage />}
+
+            {activeTab === 'journey' && (
+              <VisaProgressTimeline
+                userProfile={userProfile}
+                documents={documents}
+                pathways={evaluatedPathways}
+                universities={universitiesList}
+                employers={employersList}
+                experts={experts}
+                selectedPathwayId={selectedJourneyPathwayId}
+                onSelectPathwayId={setSelectedJourneyPathwayId}
+                onUpdateOriginCountry={handleUpdateOriginCountry}
+                onToggleDocumentCheck={handleToggleDocumentCheck}
+                onAddDocument={handleAddDocument}
+                onNavigateTab={(tab) => {
+                  setActiveTab(tab);
+                  if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
               />
             )}
 
@@ -492,6 +539,10 @@ export default function App() {
                 onAddDocument={handleAddDocument}
                 onToggleCheck={handleToggleDocumentCheck}
                 onUpdateProfile={handleSaveProfile}
+                onNavigate={(tab) => {
+                  setActiveTab(tab);
+                  if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
               />
             )}
 
@@ -501,20 +552,19 @@ export default function App() {
                 employers={employersList}
                 experts={experts}
                 selectedCountryFilter={selectedCountryFilter}
-                onBookExpert={handleBookExpertFromDirectory}
+                onBookExpert={() => setActiveTab('avoid-scams')}
                 onOpenAttorneyPortal={() => openPartnerPortal('ATTORNEY')}
                 onOpenPartnerWizard={openPartnerPortal}
+                onNavigateAvoidScams={() => setActiveTab('avoid-scams')}
               />
             )}
 
-            {activeTab === 'escrow' && (
-              <EscrowMarketplace
-                contracts={contracts}
-                onUpdateContract={handleUpdateContract}
-                selectedExpertToBook={selectedExpertToBook}
-                onClearSelectedExpert={() => setSelectedExpertToBook(null)}
-                onAddNewContract={handleAddNewContract}
-                onOpenAttorneyPortal={() => openPartnerPortal('ATTORNEY')}
+            {activeTab === 'avoid-scams' && (
+              <AvoidScamsPage
+                onNavigate={(tab) => {
+                  setActiveTab(tab);
+                  if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
               />
             )}
 
@@ -595,30 +645,68 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <p className="font-bold text-slate-900 dark:text-white text-base">Reloka © 2026</p>
-              <p className="text-sm mt-0.5">Simple immigration and visa information guide</p>
+              <p className="font-bold text-[#0f3d5e] dark:text-white text-base">Reloka © 2026</p>
+              <p className="text-sm mt-0.5">Simple, honest immigration guide based on official sources</p>
             </div>
             <div className="flex flex-wrap gap-4">
               <button
                 type="button"
+                onClick={() => setActiveTab('home')}
+                className="min-h-[44px] text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-[#0f3d5e] cursor-pointer"
+              >
+                Home
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('journey')}
+                className="min-h-[44px] text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-[#0f3d5e] cursor-pointer"
+              >
+                Step-by-Step Guide
+              </button>
+              <button
+                type="button"
                 onClick={() => setActiveTab('eligibility')}
-                className="min-h-[44px] text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-blue-600 cursor-pointer"
+                className="min-h-[44px] text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-[#0f3d5e] cursor-pointer"
               >
                 Check Eligibility
               </button>
               <button
                 type="button"
+                onClick={() => setActiveTab('avoid-scams')}
+                className="min-h-[44px] text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-[#0f3d5e] cursor-pointer"
+              >
+                Avoid Scams
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('roadmap')}
+                className="min-h-[44px] text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-[#0f3d5e] cursor-pointer"
+              >
+                My Roadmap (PDF)
+              </button>
+              <button
+                type="button"
                 onClick={() => setActiveTab('about')}
-                className="min-h-[44px] text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-blue-600 cursor-pointer"
+                className="min-h-[44px] text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-[#0f3d5e] cursor-pointer"
               >
                 About
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('contact')}
-                className="min-h-[44px] text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-blue-600 cursor-pointer"
+                className="min-h-[44px] text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-[#0f3d5e] cursor-pointer"
               >
                 Contact
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('admin');
+                  if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="min-h-[44px] text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-[#0f3d5e] cursor-pointer"
+              >
+                Admin
               </button>
             </div>
           </div>

@@ -24,6 +24,9 @@ import {
 import { SponsoringApplicationModal } from './SponsoringApplicationModal';
 import { AiSummaryCard } from './AiSummaryCard';
 import { AiSummaryModal } from './AiSummaryModal';
+import { ListingVerificationBadge } from './ListingVerificationBadge';
+import { ScamWarningBox } from './ScamWarningBox';
+import { OFFICIAL_REGISTERS_BY_COUNTRY } from '../data/officialRegisters';
 import { STANDARD_DISCLAIMER } from '../utils/immigrationRulesEngine';
 
 interface AccreditedDirectoryProps {
@@ -34,6 +37,7 @@ interface AccreditedDirectoryProps {
   onBookExpert: (expert: ImmigrationExpert) => void;
   onOpenAttorneyPortal?: () => void;
   onOpenPartnerWizard?: (tab: 'UNIVERSITY' | 'EMPLOYER' | 'ATTORNEY') => void;
+  onNavigateAvoidScams?: () => void;
 }
 
 const COUNTRY_OPTIONS = [
@@ -79,9 +83,9 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
   employers,
   experts,
   selectedCountryFilter: initialCountryFilter,
-  onBookExpert,
   onOpenAttorneyPortal,
-  onOpenPartnerWizard
+  onOpenPartnerWizard,
+  onNavigateAvoidScams
 }) => {
   const [subTab, setSubTab] = useState<'UNIVERSITIES' | 'EMPLOYERS' | 'LAWYERS'>('UNIVERSITIES');
   const [searchQuery, setSearchQuery] = useState('');
@@ -90,6 +94,7 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
   const [showAdvancedFilters, setShowAdvancedFilters] = useState<boolean>(false);
   const [selectedApplyingEmployer, setSelectedApplyingEmployer] = useState<SponsoringEmployer | null>(null);
   const [selectedUniChecklist, setSelectedUniChecklist] = useState<UniversityInstitution | null>(null);
+  const [selectedLawyerNotice, setSelectedLawyerNotice] = useState<ImmigrationExpert | null>(null);
 
   const [directorySummary, setDirectorySummary] = useState<AiSummaryResult | null>(null);
   const [isGeneratingSummary, setIsGeneratingSummary] = useState<boolean>(false);
@@ -479,6 +484,15 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
                       <ExternalLink className="w-4 h-4" />
                     </button>
                   </div>
+
+                  <ListingVerificationBadge
+                    itemType="SCHOOL"
+                    itemId={uni.id}
+                    itemName={uni.name}
+                    countryCode={uni.country}
+                    verification={uni.verification}
+                    directWebsiteUrl={uni.officialWebsiteUrl}
+                  />
                 </div>
               ))}
             </div>
@@ -575,10 +589,21 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
                       Save / Preview Note
                     </button>
                   </div>
+
+                  <ListingVerificationBadge
+                    itemType="JOB_OFFER"
+                    itemId={emp.id}
+                    itemName={`${emp.companyName} — ${emp.featuredJobTitle}`}
+                    countryCode={emp.country}
+                    verification={emp.verification}
+                    directWebsiteUrl={emp.officialCareersUrl}
+                  />
                 </div>
               ))}
             </div>
           )}
+
+          <ScamWarningBox onOpenAvoidScams={onNavigateAvoidScams} />
         </div>
       )}
 
@@ -653,17 +678,71 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => onBookExpert(exp)}
-                    className="w-full min-h-[44px] mt-4 py-3 px-4 rounded-xl bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 text-white font-bold text-sm cursor-pointer"
-                  >
-                    Preview Request (Coming Soon)
-                  </button>
+                    <div className="space-y-2.5 pt-2">
+                      <ListingVerificationBadge
+                        itemType="LAWYER"
+                        itemId={exp.id}
+                        itemName={exp.name}
+                        countryCode={exp.countryFocus[0] || 'CAN'}
+                        verification={exp.verification}
+                        directWebsiteUrl={exp.officialRegisterUrl}
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() => setSelectedLawyerNotice(exp)}
+                        className="w-full min-h-[44px] py-3 px-4 rounded-xl bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 text-white font-bold text-sm cursor-pointer"
+                      >
+                        Check Official License (Booking Coming Soon)
+                      </button>
+                    </div>
                 </div>
               ))}
             </div>
           )}
+
+          <ScamWarningBox onOpenAvoidScams={onNavigateAvoidScams} />
+        </div>
+      )}
+
+      {/* Lawyer Regulator Verification Notice Modal */}
+      {selectedLawyerNotice && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelectedLawyerNotice(null);
+          }}
+        >
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
+            <h3 className="text-xl font-extrabold text-slate-900 dark:text-white">
+              {selectedLawyerNotice.name}
+            </h3>
+            <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+              Direct booking and payments on Reloka are coming soon. Before paying any immigration representative, always verify their license number (<strong>{selectedLawyerNotice.licenseNumber}</strong>) directly on the official regulator register.
+            </p>
+            {(() => {
+              const primaryCountry = selectedLawyerNotice.countryFocus[0] || 'CAN';
+              const reg = OFFICIAL_REGISTERS_BY_COUNTRY[primaryCountry];
+              return (
+                <a
+                  href={reg.lawyerRegisterUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[44px] w-full px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center justify-center gap-2"
+                >
+                  <span>Open {reg.lawyerRegisterName}</span>
+                  <ExternalLink className="w-4 h-4" />
+                </a>
+              );
+            })()}
+            <button
+              type="button"
+              onClick={() => setSelectedLawyerNotice(null)}
+              className="w-full min-h-[44px] py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold text-sm cursor-pointer"
+            >
+              Close
+            </button>
+          </div>
         </div>
       )}
 

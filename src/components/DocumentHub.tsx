@@ -10,12 +10,13 @@ import {
   Download,
   Check,
   Plus,
-  X
+  X,
+  ArrowRight,
+  Compass
 } from 'lucide-react';
 import { DocumentRecord, RelocationProfile, TargetCountry } from '../types';
 import { DossierExportModal } from './DossierExportModal';
-import { VisaProgressTimeline } from './VisaProgressTimeline';
-import { FX_RATE_AS_OF_DATE, formatApproxNGNFromUSD, getOriginCountry } from '../data/originCountries';
+import { FX_RATE_AS_OF_DATE, formatApproxHomeCurrencyFromUSD, getOriginCountry } from '../data/originCountries';
 import { exportCompiledDocumentChecklistPDF } from '../utils/pdfExport';
 import {
   STANDARD_DISCLAIMER,
@@ -30,6 +31,7 @@ interface DocumentHubProps {
   onAddDocument: (doc: DocumentRecord) => void;
   onToggleCheck?: (docId: string) => void;
   onUpdateProfile?: (updated: RelocationProfile) => void;
+  onNavigate?: (tab: string) => void;
 }
 
 const COUNTRY_OPTIONS: Array<{ code: TargetCountry; label: string }> = [
@@ -64,7 +66,8 @@ export const DocumentHub: React.FC<DocumentHubProps> = ({
   userProfile,
   documents,
   onAddDocument,
-  onToggleCheck
+  onToggleCheck,
+  onNavigate
 }) => {
   const [selectedTarget, setSelectedTarget] = useState<TargetCountry>('CAN');
   const [showExportModal, setShowExportModal] = useState(false);
@@ -227,7 +230,7 @@ export const DocumentHub: React.FC<DocumentHubProps> = ({
               {statutoryMoneyInfo.nativeDisplayString}
             </p>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              {formatApproxNGNFromUSD(statutoryMoneyInfo.approxUSDThreshold)} (FX {FX_RATE_AS_OF_DATE})
+              {formatApproxHomeCurrencyFromUSD(statutoryMoneyInfo.approxUSDThreshold, activeOrigin.code)}
             </p>
           </div>
 
@@ -292,6 +295,37 @@ export const DocumentHub: React.FC<DocumentHubProps> = ({
             <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
               {ecaCheck.validationMessage}
             </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Where You Are From: Local Documents Guide */}
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-7 shadow-xs space-y-4">
+        <div>
+          <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
+            {activeOrigin.flagEmoji} Getting Local Documents in {activeOrigin.name}
+          </h2>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+            Helpful notes based on your home country setting ({activeOrigin.name}).
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-sm">
+          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1">
+            <strong className="text-slate-900 dark:text-white block">Police Clearance</strong>
+            <p className="text-slate-700 dark:text-slate-300 leading-relaxed">{activeOrigin.localDocuments.policeCertificate}</p>
+          </div>
+          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1">
+            <strong className="text-slate-900 dark:text-white block">Birth Certificate</strong>
+            <p className="text-slate-700 dark:text-slate-300 leading-relaxed">{activeOrigin.localDocuments.birthCertificate}</p>
+          </div>
+          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1">
+            <strong className="text-slate-900 dark:text-white block">Bank Statements</strong>
+            <p className="text-slate-700 dark:text-slate-300 leading-relaxed">{activeOrigin.localDocuments.bankStatements}</p>
+          </div>
+          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1">
+            <strong className="text-slate-900 dark:text-white block">Degree & Certificate Checks</strong>
+            <p className="text-slate-700 dark:text-slate-300 leading-relaxed">{activeOrigin.localDocuments.certificateChecks}</p>
           </div>
         </div>
       </section>
@@ -390,14 +424,30 @@ export const DocumentHub: React.FC<DocumentHubProps> = ({
         </div>
       </section>
 
-      {/* Step-by-Step Visa Timeline */}
-      <VisaProgressTimeline
-        userProfile={userProfile}
-        documents={documents}
-        selectedTargetCountry={selectedTarget}
-        onOpenUploadModal={() => setShowUploadModal(true)}
-        onOpenDossierExport={() => setShowExportModal(true)}
-      />
+      {/* Link directly to the unified Step-by-Step Guide (no duplication) */}
+      <section className="bg-[#0f3d5e] text-white rounded-3xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-2 text-teal-200 text-sm font-bold">
+            <Compass className="w-4 h-4" />
+            <span>See where each document goes</span>
+          </div>
+          <h2 className="text-xl font-extrabold">
+            Continue your 12-Step Journey
+          </h2>
+          <p className="text-sm text-slate-200">
+            Your uploaded documents sync automatically inside every step of your chosen visa route.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onNavigate?.('journey')}
+          className="min-h-[48px] px-5 py-3 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-sm sm:text-base inline-flex items-center gap-2 shrink-0 cursor-pointer"
+        >
+          <span>Open Step-by-Step Guide</span>
+          <ArrowRight className="w-4 h-4" />
+        </button>
+      </section>
 
       {/* Upload / Mobile Camera Modal */}
       {showUploadModal && (

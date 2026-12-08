@@ -13,7 +13,7 @@
   <text x="76" y="250" font-family="Arial, sans-serif" font-size="60" font-weight="900" fill="#ffffff">Simple Immigration Guide</text>
   <text x="76" y="325" font-family="Arial, sans-serif" font-size="32" font-weight="500" fill="#cbd5e1">Check visa routes across 10 countries using</text>
   <text x="76" y="370" font-family="Arial, sans-serif" font-size="32" font-weight="500" fill="#cbd5e1">official government rules and plain English.</text>
-  <rect x="76" y="445" width="320" height="58" rx="14" fill="#10b981" />
-  <text x="236" y="484" font-family="Arial, sans-serif" font-size="26" font-weight="800" fill="#0f172a" text-anchor="middle">Check Your Options</text>
+  <rect x="76" y="445" width="360" height="58" rx="14" fill="#10b981" />
+  <text x="256" y="484" font-family="Arial, sans-serif" font-size="26" font-weight="800" fill="#0f172a" text-anchor="middle">Check Your Options</text>
   <text x="76" y="562" font-family="Arial, sans-serif" font-size="22" font-weight="600" fill="#94a3b8">Canada • Germany • UK • Luxembourg • Netherlands • Ireland • Portugal • Australia • USA • UAE</text>
 </svg>

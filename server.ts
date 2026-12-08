@@ -27,6 +27,22 @@ import { INITIAL_VISA_PATHWAYS } from "./src/data/mockDatabase";
 import { OFFICIAL_COUNTRY_SOURCES, isOfficialGovernmentUrl } from "./src/data/officialSourceDomains";
 import { LAST_CHECKED_DATE } from "./src/data/groundedPathwayRepository";
 import { groundedPolicyService } from "./src/server/groundedPolicyService";
+import {
+  getAdminAuthStatus,
+  setupInitialAdminPassword,
+  verifyAdminPassword,
+  issueAdminSessionToken,
+  verifyAdminSessionToken,
+  createPaymentRequest,
+  listAllPaymentRequests,
+  confirmPaymentRequest,
+  createStandaloneAccessCode,
+  revokePaymentRequest,
+  verifyUserAccessCode,
+  createRefundRequest,
+  listAllRefundRequests,
+  updateRefundStatus
+} from "./src/server/roadmapOrderStore";
 import { TargetCountry } from "./src/types";
 
 dotenv.config();
@@ -1073,6 +1089,165 @@ app.get("/api/draws/ircc-trends", (_req, res) => {
   });
 });
 
+// 18. My Reloka Roadmap Payment, Access Code & Admin Endpoints
+const requireRoadmapAdmin: express.RequestHandler = (req, res, next) => {
+  const authHeader = req.headers.authorization || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (!verifyAdminSessionToken(token)) {
+    return res.status(401).json({ success: false, error: "Please sign in on the admin page first." });
+  }
+  return next();
+};
+
+app.get("/api/roadmap/admin/auth-status", (_req, res) => {
+  return res.json({ success: true, ...getAdminAuthStatus() });
+});
+
+app.post("/api/roadmap/admin/setup", (req, res) => {
+  try {
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
+    setupInitialAdminPassword(password);
+    const token = issueAdminSessionToken();
+    return res.json({ success: true, token });
+  } catch (err: any) {
+    return res.status(400).json({ success: false, error: err.message || "Could not set password." });
+  }
+});
+
+app.post("/api/roadmap/admin/login", (req, res) => {
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
+  const status = getAdminAuthStatus();
+  if (status.requiresSetup) {
+    return res.status(400).json({ success: false, requiresSetup: true, error: "Please create your admin password first." });
+  }
+  if (!verifyAdminPassword(password)) {
+    return res.status(401).json({ success: false, error: "Incorrect admin password." });
+  }
+  const token = issueAdminSessionToken();
+  return res.json({ success: true, token });
+});
+
+app.post("/api/roadmap/payment-request", (req, res) => {
+  try {
+    const fullName = typeof req.body?.fullName === "string" ? req.body.fullName.trim() : "";
+    const contact = typeof req.body?.contact === "string" ? req.body.contact.trim() : "";
+    const paymentReference = typeof req.body?.paymentReference === "string" ? req.body.paymentReference.trim() : "";
+    if (!fullName || !contact || !paymentReference) {
+      return res.status(400).json({
+        success: false,
+        error: "Please enter your name, your email or WhatsApp number, and your payment reference."
+      });
+    }
+    const order = createPaymentRequest({
+      fullName,
+      contact,
+      paymentReference,
+      receiptFileName: typeof req.body?.receiptFileName === "string" ? req.body.receiptFileName : undefined,
+      originCountryCode: typeof req.body?.originCountryCode === "string" ? req.body.originCountryCode : "NGA",
+      amountShown: typeof req.body?.amountShown === "string" ? req.body.amountShown : "",
+      routeId: typeof req.body?.routeId === "string" ? req.body.routeId : "",
+      routeTitle: typeof req.body?.routeTitle === "string" ? req.body.routeTitle : ""
+    });
+    return res.json({
+      success: true,
+      requestId: order.id,
+      message: "We will confirm and send your access code within 24 hours."
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message || "Could not save your request." });
+  }
+});
+
+app.post("/api/roadmap/verify-code", (req, res) => {
+  const code = typeof req.body?.code === "string" ? req.body.code : "";
+  const result = verifyUserAccessCode(code);
+  if (!result.valid) {
+    return res.status(400).json({
+      success: false,
+      valid: false,
+      error: "That access code was not recognized yet. Please check your message or wait for confirmation."
+    });
+  }
+  return res.json({ success: true, ...result });
+});
+
+app.post("/api/roadmap/refund-request", (req, res) => {
+  try {
+    const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+    const contact = typeof req.body?.contact === "string" ? req.body.contact.trim() : "";
+    const problemDescription = typeof req.body?.problemDescription === "string" ? req.body.problemDescription.trim() : "";
+    if (!name || !problemDescription) {
+      return res.status(400).json({
+        success: false,
+        error: "Please enter your name and tell us what error you found."
+      });
+    }
+    const record = createRefundRequest({
+      name,
+      contact,
+      referenceOrCode: typeof req.body?.referenceOrCode === "string" ? req.body.referenceOrCode : "",
+      problemDescription
+    });
+    return res.json({
+      success: true,
+      refundId: record.id,
+      message: "Your refund request was sent. We will review the error and reply."
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message || "Could not send refund request." });
+  }
+});
+
+app.get("/api/roadmap/admin/orders", requireRoadmapAdmin, (_req, res) => {
+  return res.json({
+    success: true,
+    orders: listAllPaymentRequests(),
+    refunds: listAllRefundRequests()
+  });
+});
+
+app.post("/api/roadmap/admin/confirm", requireRoadmapAdmin, (req, res) => {
+  const requestId = typeof req.body?.requestId === "string" ? req.body.requestId : "";
+  const customCode = typeof req.body?.customCode === "string" ? req.body.customCode : undefined;
+  const adminNote = typeof req.body?.adminNote === "string" ? req.body.adminNote : undefined;
+  if (!requestId) {
+    return res.status(400).json({ success: false, error: "Request ID is required." });
+  }
+  const updated = confirmPaymentRequest(requestId, customCode, adminNote);
+  if (!updated) {
+    return res.status(404).json({ success: false, error: "Payment request not found." });
+  }
+  return res.json({ success: true, order: updated });
+});
+
+app.post("/api/roadmap/admin/create-code", requireRoadmapAdmin, (req, res) => {
+  const fullName = typeof req.body?.fullName === "string" ? req.body.fullName : "Manual Entry";
+  const contact = typeof req.body?.contact === "string" ? req.body.contact : "Created by admin";
+  const customCode = typeof req.body?.customCode === "string" ? req.body.customCode : undefined;
+  const routeTitle = typeof req.body?.routeTitle === "string" ? req.body.routeTitle : "Any route";
+  const created = createStandaloneAccessCode({ fullName, contact, customCode, routeTitle });
+  return res.json({ success: true, order: created });
+});
+
+app.post("/api/roadmap/admin/revoke", requireRoadmapAdmin, (req, res) => {
+  const requestId = typeof req.body?.requestId === "string" ? req.body.requestId : "";
+  const updated = revokePaymentRequest(requestId);
+  if (!updated) {
+    return res.status(404).json({ success: false, error: "Payment request not found." });
+  }
+  return res.json({ success: true, order: updated });
+});
+
+app.post("/api/roadmap/admin/refund-status", requireRoadmapAdmin, (req, res) => {
+  const refundId = typeof req.body?.refundId === "string" ? req.body.refundId : "";
+  const status = req.body?.status === "RESOLVED" ? "RESOLVED" : "OPEN";
+  const updated = updateRefundStatus(refundId, status);
+  if (!updated) {
+    return res.status(404).json({ success: false, error: "Refund request not found." });
+  }
+  return res.json({ success: true, refund: updated });
+});
+
 // Removed System Architecture inspector endpoint
 app.get("/api/system/schema", (_req, res) => {
   res.status(404).json({
@@ -1084,8 +1259,61 @@ app.get("/api/system/schema", (_req, res) => {
 async function startServer() {
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, hmr: false, watch: null },
       appType: "spa"
+    });
+    // Prevent Vite 6 dev client from opening failing HMR WebSockets when hmr: false
+    app.get("/@vite/client", (_req, res) => {
+      res.type("application/javascript").send(`
+const sheetsMap = new Map();
+let lastInsertedStyle;
+export function updateStyle(id, content) {
+  let style = sheetsMap.get(id);
+  if (!style) {
+    style = document.createElement('style');
+    style.setAttribute('type', 'text/css');
+    style.setAttribute('data-vite-dev-id', id);
+    style.textContent = content;
+    if (!lastInsertedStyle) {
+      document.head.appendChild(style);
+      setTimeout(() => { lastInsertedStyle = undefined; }, 0);
+    } else {
+      lastInsertedStyle.insertAdjacentElement('afterend', style);
+    }
+    lastInsertedStyle = style;
+  } else {
+    style.textContent = content;
+  }
+  sheetsMap.set(id, style);
+}
+export function removeStyle(id) {
+  const style = sheetsMap.get(id);
+  if (style) {
+    document.head.removeChild(style);
+    sheetsMap.delete(id);
+  }
+}
+export function createHotContext() {
+  return {
+    data: {},
+    accept() {},
+    dispose() {},
+    prune() {},
+    invalidate() {},
+    decline() {},
+    on() {},
+    off() {},
+    send() {}
+  };
+}
+export function injectQuery(url, queryToInject) {
+  if (url[0] !== '.' && url[0] !== '/') return url;
+  const pathname = url.replace(/[?#].*$/, '');
+  const { search, hash } = new URL(url, 'http://vite.dev');
+  return \`\${pathname}?\${queryToInject}\${search ? '&' + search.slice(1) : ''}\${hash || ''}\`;
+}
+export class ErrorOverlay {}
+`);
     });
     app.use(vite.middlewares);
   } else {

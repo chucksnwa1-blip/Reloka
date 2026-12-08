@@ -39,7 +39,7 @@ import {
   calculateStaleness
 } from '../data/groundedPathwayRepository';
 import { OFFICIAL_COUNTRY_SOURCES } from '../data/officialSourceDomains';
-import { FX_RATE_AS_OF_DATE, formatApproxNGNFromUSD } from '../data/originCountries';
+import { FX_RATE_AS_OF_DATE, formatApproxHomeCurrencyFromUSD } from '../data/originCountries';
 import {
   STANDARD_DISCLAIMER,
   CountryChartSummary,
@@ -61,6 +61,8 @@ interface EligibilityEngineProps {
   cachedThresholds?: Record<string, any>;
   onCachedThresholdsUpdate?: (next: Record<string, any>) => void;
   onOpenProfile?: () => void;
+  onStartJourney?: (pathwayId: string) => void;
+  onOpenRoadmap?: (pathwayId: string) => void;
 }
 
 const MATCH_BADGE_CLASSES: Record<MatchLevel, string> = {
@@ -93,7 +95,9 @@ export const EligibilityEngine: React.FC<EligibilityEngineProps> = ({
   selectedCountryFilter,
   cachedThresholds,
   onCachedThresholdsUpdate,
-  onOpenProfile
+  onOpenProfile,
+  onStartJourney,
+  onOpenRoadmap
 }) => {
   const [selectedPathwayId, setSelectedPathwayId] = useState<string>(pathways[0]?.id || '');
 
@@ -481,7 +485,7 @@ export const EligibilityEngine: React.FC<EligibilityEngineProps> = ({
                     {topPathway.moneyNeededOfficial || `$${topPathway.minFundsRequiredUSD.toLocaleString()} USD`}
                   </span>
                   <span className="text-sm text-slate-600 dark:text-slate-400 block">
-                    {formatApproxNGNFromUSD(topPathway.minFundsRequiredUSD)} (FX {FX_RATE_AS_OF_DATE})
+                    {formatApproxHomeCurrencyFromUSD(topPathway.minFundsRequiredUSD, userProfile.nationality || userProfile.localCurrency)}
                   </span>
                 </div>
 
@@ -522,14 +526,34 @@ export const EligibilityEngine: React.FC<EligibilityEngineProps> = ({
                   </span>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => openReportModal(topPathway.countryCode, topPathway.pathwayName)}
-                  className="min-h-[44px] px-3 py-1.5 rounded-xl text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Flag className="w-4 h-4" />
-                  <span>Report outdated info</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {onStartJourney && (
+                    <button
+                      type="button"
+                      onClick={() => onStartJourney(topPathway.id)}
+                      className="min-h-[44px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <span>Start 12-Step Guide</span>
+                    </button>
+                  )}
+                  {onOpenRoadmap && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenRoadmap(topPathway.id)}
+                      className="min-h-[44px] px-4 py-2 rounded-xl bg-[#0f3d5e] hover:bg-[#0c314d] text-white text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <span>My Reloka Roadmap (PDF)</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => openReportModal(topPathway.countryCode, topPathway.pathwayName)}
+                    className="min-h-[44px] px-3 py-1.5 rounded-xl text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Flag className="w-4 h-4" />
+                    <span>Report outdated info</span>
+                  </button>
+                </div>
               </div>
             </section>
           )}
@@ -720,7 +744,7 @@ export const EligibilityEngine: React.FC<EligibilityEngineProps> = ({
                         </span>
                         {!isUnconfirmed && (
                           <span className="block text-xs text-slate-500 dark:text-slate-400">
-                            {formatApproxNGNFromUSD(route.minFundsRequiredUSD)} (FX {FX_RATE_AS_OF_DATE})
+                            {formatApproxHomeCurrencyFromUSD(route.minFundsRequiredUSD, userProfile.nationality || userProfile.localCurrency)}
                           </span>
                         )}
                       </div>
@@ -768,7 +792,7 @@ export const EligibilityEngine: React.FC<EligibilityEngineProps> = ({
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           onClick={() => openReportModal(route.countryCode, route.pathwayName)}
@@ -777,6 +801,15 @@ export const EligibilityEngine: React.FC<EligibilityEngineProps> = ({
                           <Flag className="w-3.5 h-3.5" />
                           <span>Report</span>
                         </button>
+                        {onStartJourney && (
+                          <button
+                            type="button"
+                            onClick={() => onStartJourney(route.id)}
+                            className="min-h-[44px] px-3.5 py-1.5 rounded-xl text-sm font-bold bg-teal-700 hover:bg-teal-800 text-white cursor-pointer"
+                          >
+                            Step Guide
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setSelectedPathwayId(route.id)}
@@ -851,6 +884,16 @@ export const EligibilityEngine: React.FC<EligibilityEngineProps> = ({
                     Last checked: {selectedPathway.lastChecked || LAST_CHECKED_DATE}
                   </span>
                 </div>
+
+                {onStartJourney && (
+                  <button
+                    type="button"
+                    onClick={() => onStartJourney(selectedPathway.id)}
+                    className="min-h-[44px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold cursor-pointer"
+                  >
+                    Open 12-Step Guide for This Route
+                  </button>
+                )}
               </div>
             </section>
           )}

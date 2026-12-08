@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { X, Check, DollarSign, Award, User, ArrowLeft, ArrowRight, ListChecks } from 'lucide-react';
 import { RelocationProfile, TargetCountry } from '../types';
-import { ORIGIN_COUNTRIES, getOriginCountry, convertLocalToUSD } from '../data/originCountries';
+import { ORIGIN_COUNTRIES, PRIMARY_ORIGIN_CODES, getOriginCountry, convertLocalToUSD } from '../data/originCountries';
 
 interface OnboardingModalProps {
   isOpen: boolean;
@@ -106,9 +106,49 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
   const steps = [
     {
-      title: 'Who are you?',
+      title: 'Where are you from?',
       content: (
         <div className="space-y-4">
+          <div className="space-y-2.5">
+            <label htmlFor="profile-nationality" className="block text-base font-bold text-slate-800 dark:text-slate-200">
+              Where are you from? *
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {PRIMARY_ORIGIN_CODES.map((code) => {
+                const oc = getOriginCountry(code);
+                const selected = formData.nationality === oc.code;
+                return (
+                  <button
+                    key={oc.code}
+                    type="button"
+                    onClick={() => handleOriginChange(oc.code)}
+                    className={`min-h-[44px] px-3 py-2 rounded-xl border text-sm font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      selected
+                        ? 'bg-[#0f3d5e] text-white border-[#0f3d5e]'
+                        : 'bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700'
+                    }`}
+                  >
+                    <span>{oc.flagEmoji}</span>
+                    <span className="truncate">{oc.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <select
+              id="profile-nationality"
+              value={formData.nationality || ''}
+              onChange={(e) => handleOriginChange(e.target.value)}
+              className="w-full min-h-[48px] px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-base text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+            >
+              <option value="">Or pick another country from the full list</option>
+              {ORIGIN_COUNTRIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.flagEmoji} {c.name} ({c.currency})
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div>
             <label htmlFor="profile-name" className="block text-base font-bold text-slate-800 dark:text-slate-200 mb-1.5">
               Your name (optional)
@@ -124,25 +164,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 className="w-full min-h-[48px] pl-11 pr-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-base text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
               />
             </div>
-          </div>
-
-          <div>
-            <label htmlFor="profile-nationality" className="block text-base font-bold text-slate-800 dark:text-slate-200 mb-1.5">
-              Home country / Passport *
-            </label>
-            <select
-              id="profile-nationality"
-              value={formData.nationality || ''}
-              onChange={(e) => handleOriginChange(e.target.value)}
-              className="w-full min-h-[48px] px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-base text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
-            >
-              <option value="">Select your country</option>
-              {ORIGIN_COUNTRIES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.flagEmoji} {c.name} ({c.currency})
-                </option>
-              ))}
-            </select>
           </div>
         </div>
       )

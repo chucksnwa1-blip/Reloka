@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   HelpCircle,
   X,
@@ -6,13 +6,10 @@ import {
   ChevronLeft,
   Compass,
   FileText,
-  Building2,
+  ListChecks,
   Home,
-  MessageSquare,
-  CheckCircle2,
-  BookOpen,
-  Newspaper,
-  Mail
+  ShieldAlert,
+  CheckCircle2
 } from 'lucide-react';
 
 interface WalkthroughStep {
@@ -28,19 +25,19 @@ interface WalkthroughStep {
 
 const TOUR_STEPS: WalkthroughStep[] = [
   {
-    id: 'welcome',
-    tabId: 'eligibility',
+    id: 'home',
+    tabId: 'home',
     title: 'Welcome to Reloka',
-    category: 'Quick Overview',
-    icon: Compass,
+    category: 'Start Here',
+    icon: Home,
     description:
-      'Reloka is a simple immigration guide for 10 countries. Enter your details once to see which visa routes fit you, how much money you need to show, and links to official government websites.',
+      'Reloka is a plain-language guide for 13 visa routes across 10 countries. Pick where you are from first to adjust local currency estimates and home-country paperwork tips.',
     highlights: [
-      '10 countries: Canada, Germany, UK, Luxembourg, Netherlands, Ireland, Portugal, Australia, USA, and UAE',
-      'Plain match levels: Strong Match, Possible Match, Hard to Qualify, or Needs a job offer first',
-      'Direct links to official government pages with the date each rule was last checked'
+      '4 full step-by-step guides (Canada, UK, Germany, Australia) plus 9 coming-soon routes',
+      'Direct links to official government portals and official check dates',
+      'Free checklists that save your progress in your browser'
     ],
-    tip: 'Fill in your profile completely first so Reloka can calculate accurate results from your details.'
+    tip: 'Pick your home country on the homepage first so fees and document notes match where you are applying from.'
   },
   {
     id: 'eligibility',
@@ -49,58 +46,58 @@ const TOUR_STEPS: WalkthroughStep[] = [
     category: 'Step 1',
     icon: Compass,
     description:
-      'Compare all 13 routes side by side using your age, education, work years, language test score, money available, and whether you already have a job offer.',
+      'Compare all 13 routes side by side using your age, degree, work years, language test score, savings, and whether you have a job offer.',
     highlights: [
-      'Separate Canada Federal Skilled Worker points (67/100) and CRS score (out of 1,200)',
-      'Clear "Needs a job offer first" status for employer-sponsored routes',
-      'Refresh button to check official government rules and a button to report changed rules'
+      'Canada Federal Skilled Worker points (67/100) shown separately from CRS score (out of 1,200)',
+      'Plain labels: Strong Match, Possible Match, Hard to Qualify, or Needs a job offer first',
+      'Click Start This Journey on any route card to begin your 12 steps'
     ],
-    tip: 'Tap any route card to read its full requirements, timeline, fees, and official government link.'
+    tip: 'Enter your real details once—every route card and country chart reads from the same profile.'
   },
   {
-    id: 'news',
-    tabId: 'news',
-    title: 'Immigration News',
+    id: 'journey',
+    tabId: 'journey',
+    title: '12-Step Guide',
     category: 'Step 2',
-    icon: Newspaper,
+    icon: ListChecks,
     description:
-      'Read recent rule changes, salary updates, and draw cutoffs collected from official government portals for all 10 countries.',
+      'Follow one simple step at a time from choosing your route all the way to arriving and settling in.',
     highlights: [
-      'Filter updates by country or topic',
-      'Click "Official Website" on any card to verify on the government portal',
-      'Bookmark updates you want to check again later'
+      'Clear progress bar (Step 1 of 12 to Step 12 of 12) saved automatically',
+      'Required documents synced directly with My Documents',
+      'Local police certificate, birth certificate, bank, and test-center tips'
     ],
-    tip: 'Always open the official website link before paying any visa fee.'
+    tip: 'Use the Need help? button inside any step if you get stuck or want to check official lawyer registers.'
   },
   {
     id: 'documents',
     tabId: 'documents',
-    title: 'My Documents & Money Needed',
+    title: 'My Documents',
     category: 'Step 3',
     icon: FileText,
     description:
-      'Keep track of your passport, degree papers, and bank statements. Check how much money you need in official currency and approximate Naira.',
+      'Keep track of your passport, degree papers, and bank statements in one checklist and check how much money you need to show.',
     highlights: [
-      'Upload documents directly from your phone camera or files',
-      'Documents are labeled "Uploaded" or "Checked off by you" (Reloka does not verify documents)',
-      'Print or save a simple summary sheet of your entered details'
+      'Items show Uploaded or Checked off by you—Reloka never fakes verification',
+      'Home-country guidance on police clearance, birth certificates, and bank letters',
+      'Jump straight back into your 12-Step Guide anytime'
     ],
-    tip: 'Use the Money You Need to Show helper to see if your savings meet the official amount for your chosen country.'
+    tip: 'Make sure your bank statements show steady personal savings with no unexplained lump sums.'
   },
   {
-    id: 'directory',
-    tabId: 'directory',
-    title: 'Schools, Employers & Guides',
-    category: 'Step 4',
-    icon: Building2,
+    id: 'avoid-scams',
+    tabId: 'avoid-scams',
+    title: 'Avoid Scams',
+    category: 'Safety',
+    icon: ShieldAlert,
     description:
-      'Browse sample schools, employers, and arrival checklists, plus detailed Luxembourg guides and a simple Q&A tool.',
+      'Learn the common red flags of fake visa agents, fake job offers, and edited bank statements—and check official government registers directly.',
     highlights: [
-      'Simple arrival checklists in Settlement Guides',
-      'Ask plain-language questions in Ask a Question',
-      'Read About Reloka or reach us at chucksnwa1@gmail.com on Contact'
+      'Every school, employer, and lawyer listing clearly states whether it is verified yet',
+      'Direct links to official national school, sponsor, and lawyer registers',
+      'Report any outdated or suspicious listing with one click'
     ],
-    tip: 'You can open this quick tour anytime from the button in the bottom-right corner.'
+    tip: 'Never pay personal bank accounts or crypto wallets for a visa or job offer.'
   }
 ];
 
@@ -114,16 +111,6 @@ export const WalkthroughWidget: React.FC<WalkthroughWidgetProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
-
-  useEffect(() => {
-    const seenTour = localStorage.getItem('reloka_tour_completed');
-    if (!seenTour) {
-      const timer = setTimeout(() => {
-        setIsOpen(true);
-      }, 1200);
-      return () => clearTimeout(timer);
-    }
-  }, []);
 
   const currentStep = TOUR_STEPS[currentStepIndex];
 
@@ -146,7 +133,9 @@ export const WalkthroughWidget: React.FC<WalkthroughWidgetProps> = ({
   };
 
   const handleCompleteTour = () => {
-    localStorage.setItem('reloka_tour_completed', 'true');
+    try {
+      localStorage.setItem('reloka_tour_completed', 'true');
+    } catch {}
     setIsOpen(false);
   };
 
@@ -164,7 +153,7 @@ export const WalkthroughWidget: React.FC<WalkthroughWidgetProps> = ({
         <button
           type="button"
           onClick={handleLaunchTour}
-          className="min-h-[44px] flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-full shadow-lg border border-blue-400/40 transition-colors cursor-pointer"
+          className="min-h-[44px] flex items-center gap-2 bg-[#0f3d5e] hover:bg-[#0c314d] text-white px-4 py-2.5 rounded-full shadow-lg border border-white/20 transition-colors cursor-pointer"
         >
           <HelpCircle className="w-5 h-5 text-white" />
           <span className="text-sm font-bold">Quick Guide</span>
@@ -174,7 +163,7 @@ export const WalkthroughWidget: React.FC<WalkthroughWidgetProps> = ({
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-xs">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-xl w-full shadow-2xl overflow-hidden flex flex-col my-auto">
-            <div className="bg-gradient-to-r from-blue-600 to-indigo-700 p-5 sm:p-6 text-white relative">
+            <div className="bg-[#0f3d5e] p-5 sm:p-6 text-white relative">
               <button
                 type="button"
                 onClick={handleCompleteTour}
@@ -188,7 +177,7 @@ export const WalkthroughWidget: React.FC<WalkthroughWidgetProps> = ({
                 <span className="text-xs font-bold px-2.5 py-0.5 rounded-md bg-white/20 text-white">
                   {currentStep.category}
                 </span>
-                <span className="text-xs text-blue-100 font-semibold">
+                <span className="text-xs text-slate-200 font-semibold">
                   {currentStepIndex + 1} of {TOUR_STEPS.length}
                 </span>
               </div>
@@ -203,7 +192,7 @@ export const WalkthroughWidget: React.FC<WalkthroughWidgetProps> = ({
 
             <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5">
               <div
-                className="bg-blue-600 h-1.5 transition-all duration-300"
+                className="bg-[#0d5c63] h-1.5 transition-all duration-300"
                 style={{ width: `${((currentStepIndex + 1) / TOUR_STEPS.length) * 100}%` }}
               />
             </div>
@@ -227,7 +216,7 @@ export const WalkthroughWidget: React.FC<WalkthroughWidgetProps> = ({
                 </ul>
               </div>
 
-              <div className="bg-blue-50 dark:bg-blue-950/50 p-3.5 rounded-2xl border border-blue-200 dark:border-blue-800 text-sm text-blue-900 dark:text-blue-200">
+              <div className="bg-teal-50 dark:bg-teal-950/40 p-3.5 rounded-2xl border border-teal-200 dark:border-teal-800 text-sm text-teal-950 dark:text-teal-200">
                 <strong>Tip:</strong> {currentStep.tip}
               </div>
 
@@ -243,7 +232,7 @@ export const WalkthroughWidget: React.FC<WalkthroughWidgetProps> = ({
                     aria-label={s.title}
                     className={`h-3 rounded-full transition-all cursor-pointer ${
                       idx === currentStepIndex
-                        ? 'w-7 bg-blue-600'
+                        ? 'w-7 bg-[#0f3d5e]'
                         : 'w-3 bg-slate-300 dark:bg-slate-700 hover:bg-slate-400'
                     }`}
                   />
@@ -273,7 +262,7 @@ export const WalkthroughWidget: React.FC<WalkthroughWidgetProps> = ({
               <button
                 type="button"
                 onClick={handleNext}
-                className="min-h-[44px] px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[44px] px-5 py-2 rounded-xl bg-[#0f3d5e] hover:bg-[#0c314d] text-white font-bold text-sm flex items-center gap-1.5 cursor-pointer"
               >
                 <span>{currentStepIndex === TOUR_STEPS.length - 1 ? 'Done' : 'Next'}</span>
                 {currentStepIndex === TOUR_STEPS.length - 1 ? (

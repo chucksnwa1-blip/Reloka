@@ -216,6 +216,15 @@ export interface PoFAnalysis {
   exchangeRateUsed: number;
 }
 
+export interface ListingVerificationInfo {
+  isVerified: boolean;
+  verifiedDate?: string;
+  verificationSourceName?: string;
+  verificationSourceUrl?: string;
+  officialRegisterName?: string;
+  officialRegisterUrl?: string;
+}
+
 export interface UniversityInstitution {
   id: string;
   name: string;
@@ -230,6 +239,8 @@ export interface UniversityInstitution {
   topPrograms: string[];
   intakeMonths: string[];
   accreditedStatus: boolean;
+  officialWebsiteUrl?: string;
+  verification?: ListingVerificationInfo;
 }
 
 export interface SponsoringEmployer {
@@ -244,6 +255,8 @@ export interface SponsoringEmployer {
   location: string;
   salaryRangeUSD: string;
   eorPartner: string;
+  officialCareersUrl?: string;
+  verification?: ListingVerificationInfo;
 }
 
 export interface ImmigrationExpert {
@@ -260,6 +273,57 @@ export interface ImmigrationExpert {
   avatarUrl?: string;
   specialties: string[];
   escrowServicesOffered: string[];
+  officialRegisterUrl?: string;
+  verification?: ListingVerificationInfo;
+}
+
+export type GuideCompletenessStatus = 'FULL_GUIDE' | 'COMING_SOON';
+
+export type JourneyDocumentCategory =
+  | 'PASSPORT'
+  | 'TRANSCRIPT'
+  | 'BANK_STATEMENT'
+  | 'EMPLOYMENT_LETTER'
+  | 'CREDENTIAL_EVALUATION';
+
+export interface JourneyStepContent {
+  stepNumber: number; // 1..12
+  stepKey: string;
+  title: string;
+  whatItIs: string;
+  whyItMatters: string;
+  whatToDo: string[];
+  whatYouNeed: string[];
+  requiredDocCategories: JourneyDocumentCategory[];
+  howLongItTakes: string;
+  howMuchItCostsOfficial: string;
+  approxCostUSD?: number;
+  officialLinkLabel: string;
+  officialUrl: string;
+  checkedDate?: string;
+  isUnconfirmed?: boolean;
+  originNoteCategory?: 'police' | 'birth' | 'bank' | 'certificates' | 'language' | 'nationality';
+  connectSchools?: boolean;
+  connectJobOffers?: boolean;
+  connectLawyers?: boolean;
+  showScamBox?: boolean;
+}
+
+export interface JourneyRouteConfig {
+  pathwayId: string;
+  countryCode: TargetCountry;
+  countryName: string;
+  flagEmoji: string;
+  routeTitle: string;
+  shortTagline: string;
+  guideStatus: GuideCompletenessStatus;
+  guideStatusLabel: string;
+  requiresJobOffer: boolean;
+  isStudyLinked?: boolean;
+  officialSourceName: string;
+  officialUrl: string;
+  lastChecked: string;
+  steps: JourneyStepContent[];
 }
 
 export interface EscrowMilestone {

@@ -16,6 +16,10 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { STANDARD_DISCLAIMER } from '../utils/immigrationRulesEngine';
+import guideCanadaImg from '../assets/images/guide_canada_steps_1796757026541.jpg';
+import guideGermanyImg from '../assets/images/guide_germany_steps_1796757025306.jpg';
+import guideDocsImg from '../assets/images/guide_documents_prep_1796757026563.jpg';
+import guideWorkImg from '../assets/images/guide_work_abroad_1796757027106.jpg';
 
 export interface TutorialGuide {
   id: string;
@@ -57,7 +61,7 @@ const TUTORIAL_DATA: TutorialGuide[] = [
     flag: '🇨🇦',
     duration: '12 min guide',
     level: 'Intermediate',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1517935703635-27c7078861d6?w=800&auto=format&fit=crop&q=80',
+    thumbnailUrl: guideCanadaImg,
     description:
       'Learn the difference between the two Canada Express Entry scores: first passing the 67/100 Federal Skilled Worker grid, and then getting ranked in the Express Entry pool out of 1,200 CRS points. Also check the $15,263 CAD money requirement.',
     narrationScript:
@@ -129,7 +133,7 @@ const TUTORIAL_DATA: TutorialGuide[] = [
     flag: '🇩🇪',
     duration: '10 min guide',
     level: 'Beginner',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1599946347371-68eb71b16afc?w=800&auto=format&fit=crop&q=80',
+    thumbnailUrl: guideGermanyImg,
     description:
       'A plain guide to Germany’s Opportunity Card (Chancenkarte), which lets skilled workers spend up to 1 year in Germany looking for a job. Covers the 6-point grid and the €13,092 EUR blocked bank account.',
     narrationScript:
@@ -194,7 +198,7 @@ const TUTORIAL_DATA: TutorialGuide[] = [
     flag: '🌐',
     duration: '15 min guide',
     level: 'Beginner',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1450133064473-71024230f91b?w=800&auto=format&fit=crop&q=80',
+    thumbnailUrl: guideDocsImg,
     description:
       'Simple steps to prepare clear bank statements, explain where your money came from, and answer common visa officer questions honestly and calmly.',
     narrationScript:
@@ -251,7 +255,7 @@ const TUTORIAL_DATA: TutorialGuide[] = [
     flag: '💼',
     duration: '8 min guide',
     level: 'Beginner',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1521791136064-7986c2920216?w=800&auto=format&fit=crop&q=80',
+    thumbnailUrl: guideWorkImg,
     description:
       'Understand which countries require a confirmed job offer first (UK Skilled Worker, Luxembourg EU Blue Card, Netherlands Skilled Migrant, Ireland Critical Skills, UAE Golden Visa) and how to check official salary minimums.',
     narrationScript:
