@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   FileText,
   UploadCloud,
@@ -12,11 +12,13 @@ import {
   Plus,
   X,
   ArrowRight,
-  Compass
+  Compass,
+  ExternalLink
 } from 'lucide-react';
 import { DocumentRecord, RelocationProfile, TargetCountry } from '../types';
 import { DossierExportModal } from './DossierExportModal';
 import { FX_RATE_AS_OF_DATE, formatApproxHomeCurrencyFromUSD, getOriginCountry } from '../data/originCountries';
+import { getPairOriginNotes, NO_SPECIAL_PAIR_RULES_MESSAGE } from '../data/pairOriginNotes';
 import { exportCompiledDocumentChecklistPDF } from '../utils/pdfExport';
 import {
   STANDARD_DISCLAIMER,
@@ -46,6 +48,32 @@ const COUNTRY_OPTIONS: Array<{ code: TargetCountry; label: string }> = [
   { code: 'USA', label: '🇺🇸 United States' },
   { code: 'ARE', label: '🇦🇪 UAE' }
 ];
+
+const EVALUATOR_OPTIONS_BY_COUNTRY: Record<TargetCountry, Array<{ value: string; label: string }>> = {
+  CAN: [
+    { value: 'WES_CANADA', label: 'WES Canada' },
+    { value: 'IQAS_CANADA', label: 'IQAS (Alberta)' },
+    { value: 'ICES_CANADA', label: 'ICES (BCIT)' },
+    { value: 'ICAS_CANADA', label: 'ICAS' },
+    { value: 'CES_CANADA', label: 'CES (U of T)' }
+  ],
+  DEU: [{ value: 'ANABIN_GERMANY', label: 'Anabin / ZAB' }],
+  GBR: [{ value: 'ECCTIS_UK', label: 'Ecctis (UK)' }],
+  AUS: [
+    { value: 'ACS_AUSTRALIA', label: 'ACS (IT)' },
+    { value: 'ENGINEERS_AUSTRALIA', label: 'Engineers Australia' },
+    { value: 'VETASSESS_AUSTRALIA', label: 'VETASSESS' }
+  ],
+  NLD: [{ value: 'NUFFIC_NETHERLANDS', label: 'Nuffic / IDW' }],
+  IRL: [{ value: 'NARIC_IRELAND', label: 'QQI NARIC Ireland' }],
+  LUX: [{ value: 'LUX_ENIC_NARIC', label: 'Luxembourg Ministry (ENIC-NARIC)' }],
+  PRT: [{ value: 'DGES_PORTUGAL', label: 'DGES Portugal' }],
+  USA: [
+    { value: 'WES_USA', label: 'WES USA (NACES)' },
+    { value: 'ECE_USA', label: 'ECE (NACES)' }
+  ],
+  ARE: [{ value: 'MOE_UAE', label: 'UAE Ministry of Education / DataFlow' }]
+};
 
 const STATUS_DISPLAY: Record<DocumentRecord['status'], { label: string; classes: string }> = {
   CHECKED_BY_YOU: {
@@ -78,7 +106,15 @@ export const DocumentHub: React.FC<DocumentHubProps> = ({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [quickExportMessage, setQuickExportMessage] = useState<string | null>(null);
 
-  const [selectedEcaBody, setSelectedEcaBody] = useState<string>('WES_CANADA');
+  const countryEvaluators = EVALUATOR_OPTIONS_BY_COUNTRY[selectedTarget] || EVALUATOR_OPTIONS_BY_COUNTRY.CAN;
+  const [selectedEcaBody, setSelectedEcaBody] = useState<string>(countryEvaluators[0].value);
+
+  useEffect(() => {
+    const allowed = EVALUATOR_OPTIONS_BY_COUNTRY[selectedTarget] || EVALUATOR_OPTIONS_BY_COUNTRY.CAN;
+    if (!allowed.some((opt) => opt.value === selectedEcaBody)) {
+      setSelectedEcaBody(allowed[0].value);
+    }
+  }, [selectedTarget, selectedEcaBody]);
 
   const statutoryMoneyInfo = useMemo(
     () => getCountryPoFThreshold(selectedTarget, userProfile.familyMembersCount || 1),
@@ -104,6 +140,14 @@ export const DocumentHub: React.FC<DocumentHubProps> = ({
   }, [userProfile.proofOfFundsLocal, userProfile.localCurrency, userProfile.fullName]);
 
   const activeOrigin = getOriginCountry(userProfile.nationality || userProfile.localCurrency || 'NGA');
+  const pairOriginNotes = useMemo(
+    () =>
+      getPairOriginNotes({
+        destinationCountry: selectedTarget,
+        originCountry: activeOrigin.code
+      }),
+    [selectedTarget, activeOrigin.code]
+  );
   const userMoneyUSD = userProfile.proofOfFundsUSD || 0;
   const hasEnoughMoney = userMoneyUSD >= statutoryMoneyInfo.approxUSDThreshold;
   const moneyDifferenceUSD = Math.abs(userMoneyUSD - statutoryMoneyInfo.approxUSDThreshold);
@@ -283,13 +327,11 @@ export const DocumentHub: React.FC<DocumentHubProps> = ({
                 onChange={(e) => setSelectedEcaBody(e.target.value)}
                 className="min-h-[40px] px-2.5 py-1 text-sm rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-semibold"
               >
-                <option value="WES_CANADA">WES</option>
-                <option value="IQAS_CANADA">IQAS</option>
-                <option value="ICES_CANADA">ICES</option>
-                <option value="ANABIN_GERMANY">Anabin / ZAB</option>
-                <option value="ECCTIS_UK">Ecctis (UK)</option>
-                <option value="ACS_AUSTRALIA">ACS / VETASSESS</option>
-                <option value="NUFFIC_NETHERLANDS">Nuffic</option>
+                {countryEvaluators.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
             <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
@@ -299,15 +341,52 @@ export const DocumentHub: React.FC<DocumentHubProps> = ({
         </div>
       </section>
 
-      {/* Where You Are From: Local Documents Guide */}
+      {/* Where You Are From: Pair-Specific + Local Documents Guide */}
       <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-7 shadow-xs space-y-4">
         <div>
           <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
-            {activeOrigin.flagEmoji} Getting Local Documents in {activeOrigin.name}
+            {activeOrigin.flagEmoji} Rules to note if applying from {activeOrigin.name} ({selectedTarget})
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Helpful notes based on your home country setting ({activeOrigin.name}).
+            Showing only confirmed rules for {activeOrigin.name} applicants heading to {statutoryMoneyInfo.countryName}.
           </p>
+        </div>
+
+        {/* Pair-specific rules (Destination + Origin) */}
+        <div className="p-4 rounded-2xl bg-teal-50/70 dark:bg-teal-950/25 border border-teal-200 dark:border-teal-800 space-y-3">
+          {pairOriginNotes.length === 0 ? (
+            <p className="text-sm text-slate-800 dark:text-slate-200 font-medium">
+              {NO_SPECIAL_PAIR_RULES_MESSAGE}
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {pairOriginNotes.map((note) => (
+                <div
+                  key={note.id}
+                  className="p-3.5 rounded-xl bg-white/85 dark:bg-slate-900/75 border border-teal-200/80 dark:border-teal-800/80 space-y-1.5 text-sm"
+                >
+                  <strong className="text-slate-900 dark:text-white block">{note.title}</strong>
+                  <p className="text-slate-700 dark:text-slate-300 leading-relaxed">{note.text}</p>
+                  <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                    <a
+                      href={note.officialSourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-bold text-blue-700 dark:text-blue-400 underline"
+                    >
+                      <span>{note.officialSourceLabel}</span>
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                    </a>
+                    {note.checkedDate && (
+                      <span className="text-slate-500 dark:text-slate-400">
+                        Checked on {note.checkedDate} ({note.officialSourceLabel})
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-sm">
@@ -504,7 +583,7 @@ export const DocumentHub: React.FC<DocumentHubProps> = ({
                   <option value="PASSPORT">Passport</option>
                   <option value="BANK_STATEMENT">Bank Statement</option>
                   <option value="TRANSCRIPT">University Degree / Transcript</option>
-                  <option value="CREDENTIAL_EVALUATION">Degree Evaluation (WES / Anabin)</option>
+                  <option value="CREDENTIAL_EVALUATION">Degree / Certificate Evaluation</option>
                   <option value="EMPLOYMENT_LETTER">Job Offer / Reference Letter</option>
                 </select>
               </div>

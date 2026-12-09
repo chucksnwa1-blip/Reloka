@@ -140,12 +140,16 @@ export const INITIAL_GROUNDED_COUNTRY_MAP: Record<TargetCountry, CountryGrounded
         uri: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/documents/proof-funds.html'
       },
       {
-        title: 'IRCC (canada.ca) - Comprehensive Ranking System (CRS)',
-        uri: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/eligibility/criteria-comprehensive-ranking-system.html'
+        title: 'IRCC (canada.ca) - Express Entry Job Offers (3 Nov 2026 LMIA update)',
+        uri: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/documents/job-offer.html'
+      },
+      {
+        title: 'IRCC (canada.ca) - Express Entry Changes',
+        uri: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/changes.html'
       }
     ],
     searchGroundingSummary:
-      'From canada.ca: Federal Skilled Worker requires at least 67 out of 100 points to enter Express Entry, plus at least $15,263 CAD in savings for 1 person. Invitations from the Express Entry pool depend on your separate CRS score out of 1,200.',
+      'From canada.ca: Federal Skilled Worker requires at least 67 out of 100 points and 1 year of skilled work (TEER 0, 1, 2, or 3) to enter Express Entry, plus $15,263 CAD savings for 1 person. Effective 3 November 2026, a Canadian job offer no longer needs an LMIA (Labour Market Impact Assessment) to count.',
     pathways: [
       {
         country: 'CAN',
@@ -177,9 +181,10 @@ export const INITIAL_GROUNDED_COUNTRY_MAP: Record<TargetCountry, CountryGrounded
         fastTrackAvailable: false,
         keyRequirements: [
           'Score at least 67 out of 100 points on the Federal Skilled Worker grid',
-          'At least 1 year of continuous skilled paid work',
+          'At least 1 year of paid full-time skilled work (or equal part-time) in TEER 0, 1, 2, or 3',
           'Language test meeting at least CLB 7 in all 4 skills',
-          'Education report (ECA) from an approved group like WES'
+          'Education report (ECA) from an approved Canadian group (WES, ICAS, IQAS, CES, or ICES)',
+          'Effective 3 November 2026: valid Canadian job offers no longer need an LMIA (employer approval letter)'
         ],
         sourceUrl: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/eligibility/federal-skilled-workers/six-selection-factors-federal-skilled-workers.html',
         officialDomain: 'canada.ca',
@@ -187,12 +192,16 @@ export const INITIAL_GROUNDED_COUNTRY_MAP: Record<TargetCountry, CountryGrounded
           {
             title: 'IRCC Proof of Funds (canada.ca)',
             uri: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/documents/proof-funds.html'
+          },
+          {
+            title: 'IRCC Valid Job Offer Rules (canada.ca)',
+            uri: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/documents/job-offer.html'
           }
         ],
-        lastVerified: LAST_CHECKED_DATE,
+        lastVerified: '2026-12-09',
         isVerified: true,
         verificationStatus: 'VERIFIED',
-        auditNotes: 'Checked against IRCC (canada.ca). Student Direct Stream (SDS) is closed and removed.'
+        auditNotes: 'Checked against IRCC (canada.ca) on 2026-12-09 including 3 November 2026 LMIA removal rule.'
       }
     ]
   },

@@ -18,6 +18,7 @@ import {
   getOriginCountry
 } from '../data/originCountries';
 import { OFFICIAL_REGISTERS_BY_COUNTRY } from '../data/officialRegisters';
+import { getPairOriginNotes, NO_SPECIAL_PAIR_RULES_MESSAGE } from '../data/pairOriginNotes';
 import {
   ProfileCompletenessResult,
   getCountryPoFThreshold,
@@ -122,6 +123,25 @@ export interface PersonalRoadmapData {
   next3ActionsThisWeek: string[];
   sources: RoadmapSourceItem[];
   disclaimer: string;
+}
+
+function getEvaluatorLabelForCountry(countryCode: TargetCountry): string {
+  switch (countryCode) {
+    case 'CAN':
+      return 'WES, ICAS, IQAS, CES, or ICES';
+    case 'DEU':
+      return 'Anabin or ZAB';
+    case 'GBR':
+      return 'Ecctis';
+    case 'AUS':
+      return 'your Australian occupation assessing body (ACS, Engineers Australia, or VETASSESS)';
+    case 'NLD':
+      return 'Nuffic / IDW';
+    case 'USA':
+      return 'a NACES evaluator (such as WES USA or ECE)';
+    default:
+      return `the official evaluator accepted by ${countryCode}`;
+  }
 }
 
 function extractFirstName(fullName?: string): string {
@@ -293,7 +313,7 @@ function buildMoneyPlanForRoute(
     categoryTag: 'Fees only',
     officialAmount: 'Approx. USD 250 test + USD 230 evaluation',
     approxHomeAmount: formatAsciiApproxHomeFromUSD(testPlusCertUSD, originCode),
-    note: 'Paid directly to the official test center (such as IELTS/PTE) and approved evaluator (such as WES/ZAB/Ecctis).',
+    note: `Paid directly to the official test center (such as IELTS/PTE) and approved evaluator (${getEvaluatorLabelForCountry(route.countryCode)}).`,
     isConfirmed: true
   });
 
@@ -417,7 +437,9 @@ export function buildPersonalRoadmap(params: {
   const primaryJourney = allJourneyRoutes.find((j) => j.pathwayId === chosenPathway.id);
   const isComingSoon = primarySummary.guideStatus === 'COMING_SOON';
 
-  const rawSteps = primaryJourney?.steps || [];
+  const rawSteps = (primaryJourney?.steps || []).filter(
+    (s) => s.destinationCountry === chosenPathway.countryCode
+  );
   const stepsToInclude = isComingSoon ? rawSteps.slice(0, 7) : rawSteps;
 
   const steps = stepsToInclude.map((st) => {
@@ -452,6 +474,31 @@ export function buildPersonalRoadmap(params: {
     return 'Needs info';
   };
 
+  const pairCertNotes = getPairOriginNotes({
+    destinationCountry: chosenPathway.countryCode,
+    originCountry: origin.code,
+    destinationRouteId: chosenPathway.id,
+    category: 'certificates'
+  });
+  const pairPoliceNotes = getPairOriginNotes({
+    destinationCountry: chosenPathway.countryCode,
+    originCountry: origin.code,
+    destinationRouteId: chosenPathway.id,
+    category: 'police'
+  });
+  const pairBankNotes = getPairOriginNotes({
+    destinationCountry: chosenPathway.countryCode,
+    originCountry: origin.code,
+    destinationRouteId: chosenPathway.id,
+    category: 'bank'
+  });
+  const pairLanguageNotes = getPairOriginNotes({
+    destinationCountry: chosenPathway.countryCode,
+    originCountry: origin.code,
+    destinationRouteId: chosenPathway.id,
+    category: 'language'
+  });
+
   const documentChecklist: RoadmapChecklistItem[] = [
     {
       id: 'chk_passport',
@@ -462,22 +509,31 @@ export function buildPersonalRoadmap(params: {
     },
     {
       id: 'chk_certificates',
-      title: 'Degree certificate, academic transcripts & official evaluation',
-      whereToGetLocally: origin.localDocuments.certificateChecks,
+      title: `Degree certificate, transcripts & ${chosenPathway.countryName} check (${getEvaluatorLabelForCountry(chosenPathway.countryCode)})`,
+      whereToGetLocally:
+        pairCertNotes.length > 0
+          ? `${pairCertNotes[0].text} (${pairCertNotes[0].officialSourceLabel})`
+          : `${origin.localDocuments.certificateChecks} Submit through ${getEvaluatorLabelForCountry(chosenPathway.countryCode)}.`,
       isChecked: hasChecked('CREDENTIAL_EVALUATION') || hasChecked('TRANSCRIPT'),
       statusLabel: getDocStatusText('CREDENTIAL_EVALUATION')
     },
     {
       id: 'chk_language',
       title: `Approved language test result (you entered: ${userProfile.languageProficiency?.testType || 'IELTS'} ${userProfile.languageProficiency?.overall || '-'})`,
-      whereToGetLocally: `Book only through official test centers in ${origin.name}: ${origin.localTestCenters.join('; ')}.`,
+      whereToGetLocally:
+        pairLanguageNotes.length > 0
+          ? `${pairLanguageNotes[0].text} Local test centers: ${origin.localTestCenters.join('; ')}.`
+          : `Book only through official test centers in ${origin.name}: ${origin.localTestCenters.join('; ')}.`,
       isChecked: Boolean(userProfile.languageProficiency?.overall && userProfile.languageProficiency.overall > 0),
       statusLabel: userProfile.languageProficiency?.overall ? 'Entered in your profile' : 'Needs test score'
     },
     {
       id: 'chk_bank',
       title: 'Official stamped bank statements (3 to 6 months history)',
-      whereToGetLocally: origin.localDocuments.bankStatements,
+      whereToGetLocally:
+        pairBankNotes.length > 0
+          ? `${pairBankNotes[0].text} (${pairBankNotes[0].officialSourceLabel})`
+          : origin.localDocuments.bankStatements,
       isChecked: hasChecked('BANK_STATEMENT'),
       statusLabel: getDocStatusText('BANK_STATEMENT')
     },
@@ -491,7 +547,10 @@ export function buildPersonalRoadmap(params: {
     {
       id: 'chk_police',
       title: 'Police clearance certificate (and long-form birth certificate)',
-      whereToGetLocally: `${origin.localDocuments.policeCertificate} Birth record: ${origin.localDocuments.birthCertificate}`,
+      whereToGetLocally:
+        pairPoliceNotes.length > 0
+          ? `${pairPoliceNotes[0].text} Birth record: ${origin.localDocuments.birthCertificate}`
+          : `${origin.localDocuments.policeCertificate} Birth record: ${origin.localDocuments.birthCertificate} ${NO_SPECIAL_PAIR_RULES_MESSAGE}`,
       isChecked: false,
       statusLabel: 'Required before visa application'
     }
@@ -536,10 +595,10 @@ export function buildPersonalRoadmap(params: {
 
   const mistakesAndScams = [
     'Never pay anyone who promises a "guaranteed visa" or says they know an officer inside an embassy. Only the government decides visas.',
-    'Never buy a job offer or Certificate of Sponsorship. Real employers do not charge candidates for sponsorship.',
+    'Never buy a job offer or sponsorship approval. Real employers do not charge candidates for work sponsorship.',
     'Never use borrowed lump-sum deposits or "arranged" bank statements. Embassies verify source of funds and ban fraudulent files for 5 to 10 years.',
-    'Always verify schools, employers, and lawyers directly on official national registers before paying tuition or fees.',
-    'Only pay official visa fees inside official government websites (.canada.ca, .gov.uk, .gov.au, embassy portals, or official VFS/TLS centers).'
+    `Always verify schools, employers, and lawyers directly on official ${chosenPathway.countryName} registers before paying tuition or fees.`,
+    `Only pay official visa fees inside official ${chosenPathway.countryName} government websites (${primarySummary.officialSourceName} — ${primarySummary.officialSourceUrl}) or official visa application centers.`
   ];
 
   const next3ActionsThisWeek: string[] = [];
@@ -563,7 +622,7 @@ export function buildPersonalRoadmap(params: {
     );
   } else {
     next3ActionsThisWeek.push(
-      `2. Contact your university/college registrar to start your official certificate check (${origin.localDocuments.certificateChecks.slice(0, 90)}...).`
+      `2. Contact your university/college registrar to start your ${chosenPathway.countryName} certificate check via ${getEvaluatorLabelForCountry(chosenPathway.countryCode)}.`
     );
   }
 

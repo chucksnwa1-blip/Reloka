@@ -286,9 +286,17 @@ export type JourneyDocumentCategory =
   | 'EMPLOYMENT_LETTER'
   | 'CREDENTIAL_EVALUATION';
 
+export interface JourneyStepCitation {
+  label: string;
+  url: string;
+  sourceName: string;
+  checkedDate?: string;
+}
+
 export interface JourneyStepContent {
   stepNumber: number; // 1..12
   stepKey: string;
+  destinationCountry?: TargetCountry;
   title: string;
   whatItIs: string;
   whyItMatters: string;
@@ -301,6 +309,8 @@ export interface JourneyStepContent {
   officialLinkLabel: string;
   officialUrl: string;
   checkedDate?: string;
+  checkedSourceName?: string;
+  sourceCitations?: JourneyStepCitation[];
   isUnconfirmed?: boolean;
   originNoteCategory?: 'police' | 'birth' | 'bank' | 'certificates' | 'language' | 'nationality';
   connectSchools?: boolean;

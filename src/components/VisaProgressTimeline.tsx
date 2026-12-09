@@ -36,6 +36,7 @@ import {
 } from '../data/originCountries';
 import { EXPANDED_VISA_PATHWAYS } from '../data/expandedDirectoryData';
 import { buildAll13JourneyRoutes } from '../data/journeyTemplates';
+import { getPairOriginNotes, NO_SPECIAL_PAIR_RULES_MESSAGE } from '../data/pairOriginNotes';
 import { ScamWarningBox } from './ScamWarningBox';
 import { ListingVerificationBadge } from './ListingVerificationBadge';
 import { STANDARD_DISCLAIMER } from '../utils/immigrationRulesEngine';
@@ -64,8 +65,28 @@ const DOC_CATEGORY_LABELS: Record<string, string> = {
   TRANSCRIPT: 'Degree / School Transcript',
   BANK_STATEMENT: 'Bank Statements / Money Proof',
   EMPLOYMENT_LETTER: 'Job Offer / Work Reference Letter',
-  CREDENTIAL_EVALUATION: 'Certificate Check (WES / Anabin / Ecctis)'
+  CREDENTIAL_EVALUATION: 'Certificate Check'
 };
+
+function getDocCategoryLabel(category: string, countryCode: TargetCountry): string {
+  if (category === 'CREDENTIAL_EVALUATION') {
+    switch (countryCode) {
+      case 'CAN':
+        return 'Certificate Check (WES / ICAS / IQAS / CES / ICES)';
+      case 'DEU':
+        return 'Degree Check (Anabin / ZAB)';
+      case 'GBR':
+        return 'Qualification Check (Ecctis)';
+      case 'AUS':
+        return 'Skills Assessment (ACS / Engineers Australia / VETASSESS)';
+      case 'NLD':
+        return 'Degree Check (Nuffic / IDW)';
+      default:
+        return 'Degree / Certificate Check';
+    }
+  }
+  return DOC_CATEGORY_LABELS[category] || category;
+}
 
 export const VisaProgressTimeline: React.FC<VisaProgressTimelineProps> = ({
   userProfile,
@@ -183,37 +204,55 @@ export const VisaProgressTimeline: React.FC<VisaProgressTimelineProps> = ({
     }
   };
 
+  // Enforce ONE ROUTE, ONE COUNTRY'S RULES: hide any untagged or cross-country steps
+  const visibleSteps = useMemo(
+    () => activeRoute.steps.filter((s) => s.destinationCountry === activeRoute.countryCode),
+    [activeRoute]
+  );
+
   const activeStep =
-    activeRoute.steps.find((s) => s.stepNumber === currentStepNumber) || activeRoute.steps[0];
-  const isCurrentStepDone = completedStepNums.includes(activeStep.stepNumber);
+    visibleSteps.find((s) => s.stepNumber === currentStepNumber) || visibleSteps[0];
+  const isCurrentStepDone = activeStep ? completedStepNums.includes(activeStep.stepNumber) : false;
 
   const activeOrigin = getOriginCountry(userProfile.nationality || userProfile.localCurrency || 'NGA');
   const isPrimaryOrigin = PRIMARY_ORIGIN_CODES.includes(activeOrigin.code);
 
-  const originTipForStep = useMemo(() => {
-    switch (activeStep.originNoteCategory) {
-      case 'police':
-        return { title: `Police certificate in ${activeOrigin.name}`, text: activeOrigin.localDocuments.policeCertificate };
-      case 'birth':
-        return { title: `Birth certificate in ${activeOrigin.name}`, text: activeOrigin.localDocuments.birthCertificate };
-      case 'bank':
-        return { title: `Bank statements in ${activeOrigin.name}`, text: activeOrigin.localDocuments.bankStatements };
-      case 'certificates':
-        return { title: `Certificate checks in ${activeOrigin.name}`, text: activeOrigin.localDocuments.certificateChecks };
-      case 'language':
-        return {
-          title: `Test centers in ${activeOrigin.name}`,
-          text: activeOrigin.localTestCenters.join(' • ')
-        };
-      default:
-        return {
-          title: `Rules to note if applying from ${activeOrigin.name}`,
-          text: activeOrigin.nationalityRulesNote
-        };
+  // Rules to note for this exact (destinationCountry, originCountry) pair
+  const pairOriginNotes = useMemo(() => {
+    if (!activeStep) return [];
+    const exactCategoryNotes = getPairOriginNotes({
+      destinationCountry: activeRoute.countryCode,
+      originCountry: activeOrigin.code,
+      destinationRouteId: activeRoute.pathwayId,
+      category: activeStep.originNoteCategory
+    });
+    if (exactCategoryNotes.length > 0) return exactCategoryNotes;
+
+    // On Step 1 (nationality), show general pair rules; for other steps, avoid repeating unrelated notes
+    if (activeStep.originNoteCategory === 'nationality') {
+      return getPairOriginNotes({
+        destinationCountry: activeRoute.countryCode,
+        originCountry: activeOrigin.code,
+        destinationRouteId: activeRoute.pathwayId,
+        category: 'nationality'
+      });
     }
-  }, [activeStep.originNoteCategory, activeOrigin]);
+    return [];
+  }, [activeRoute.countryCode, activeRoute.pathwayId, activeOrigin.code, activeStep]);
+
+  // Separate Canada Study Permit origin note (never mixed into Express Entry eligibility)
+  const canadaStudyPermitNotes = useMemo(() => {
+    if (activeRoute.countryCode !== 'CAN' || activeStep?.stepNumber !== 1) return [];
+    return getPairOriginNotes({
+      destinationCountry: 'CAN',
+      originCountry: activeOrigin.code,
+      destinationRouteId: 'can_study_permit',
+      category: 'study'
+    });
+  }, [activeRoute.countryCode, activeStep?.stepNumber, activeOrigin.code]);
 
   const matchingDocsForStep = useMemo(() => {
+    if (!activeStep) return [];
     return activeStep.requiredDocCategories.map((cat) => {
       const matching = documents.filter((d) => d.category === cat);
       const best =
@@ -223,11 +262,11 @@ export const VisaProgressTimeline: React.FC<VisaProgressTimelineProps> = ({
         null;
       return {
         category: cat,
-        label: DOC_CATEGORY_LABELS[cat] || cat,
+        label: getDocCategoryLabel(cat, activeRoute.countryCode),
         doc: best
       };
     });
-  }, [activeStep.requiredDocCategories, documents]);
+  }, [activeStep, documents, activeRoute.countryCode]);
 
   const filteredUniversities = useMemo(
     () => universities.filter((u) => u.country === activeRoute.countryCode).slice(0, 4),
@@ -395,7 +434,7 @@ export const VisaProgressTimeline: React.FC<VisaProgressTimelineProps> = ({
 
           {/* Interactive 12-Step Selector Strip */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-1">
-            {activeRoute.steps.map((st) => {
+            {visibleSteps.map((st) => {
               const isActive = st.stepNumber === currentStepNumber;
               const isDone = completedStepNums.includes(st.stepNumber);
               return (
@@ -515,18 +554,85 @@ export const VisaProgressTimeline: React.FC<VisaProgressTimelineProps> = ({
           </ol>
         </div>
 
-        {/* Tailored Origin Country Guidance */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-teal-50/70 dark:bg-teal-950/25 border border-teal-200 dark:border-teal-800 space-y-2">
+        {/* Pair-Pure Home Country Notes (Destination + Origin) */}
+        <div className="p-4 sm:p-5 rounded-2xl bg-teal-50/70 dark:bg-teal-950/25 border border-teal-200 dark:border-teal-800 space-y-3">
           <div className="flex items-center gap-2 text-sm font-extrabold text-teal-900 dark:text-teal-200">
             <Globe2 className="w-4 h-4 shrink-0" />
             <span>
-              {activeOrigin.flagEmoji} {originTipForStep.title}
+              {activeOrigin.flagEmoji} Rules to note if applying from {activeOrigin.name} for {activeRoute.countryName}
             </span>
           </div>
-          <p className="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
-            {originTipForStep.text}
-          </p>
+
+          {pairOriginNotes.length === 0 ? (
+            <p className="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">
+              {NO_SPECIAL_PAIR_RULES_MESSAGE}
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {pairOriginNotes.map((note) => (
+                <div
+                  key={note.id}
+                  className="p-3.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-teal-200/80 dark:border-teal-800/80 space-y-1.5"
+                >
+                  <p className="text-sm font-extrabold text-slate-900 dark:text-white">
+                    {note.title}
+                  </p>
+                  <p className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+                    {note.text}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-3 text-xs pt-0.5">
+                    <a
+                      href={note.officialSourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-bold text-blue-700 dark:text-blue-400 underline"
+                    >
+                      <span>{note.officialSourceLabel}</span>
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                    </a>
+                    {note.checkedDate && (
+                      <span className="text-slate-600 dark:text-slate-400">
+                        Checked on {note.checkedDate} ({note.officialSourceLabel})
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
+
+        {/* Separate Study Permit Note (shown cleanly outside Express Entry work rules) */}
+        {canadaStudyPermitNotes.length > 0 && (
+          <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+            <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-white">
+              <GraduationCap className="w-4 h-4 text-blue-700 dark:text-blue-400 shrink-0" />
+              <span>Applying for a Canada Study Permit instead? (Separate route)</span>
+            </div>
+            {canadaStudyPermitNotes.map((note) => (
+              <div key={note.id} className="space-y-1 text-sm text-slate-700 dark:text-slate-300">
+                <p className="font-bold text-slate-900 dark:text-white">{note.title}</p>
+                <p className="leading-relaxed">{note.text}</p>
+                <div className="flex flex-wrap items-center gap-3 text-xs pt-0.5">
+                  <a
+                    href={note.officialSourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-bold text-blue-700 dark:text-blue-400 underline"
+                  >
+                    <span>{note.officialSourceLabel}</span>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                  </a>
+                  {note.checkedDate && (
+                    <span className="text-slate-600 dark:text-slate-400">
+                      Checked on {note.checkedDate} ({note.officialSourceLabel})
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* What you need + Connected My Documents status */}
         <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-4">
@@ -710,10 +816,42 @@ export const VisaProgressTimeline: React.FC<VisaProgressTimelineProps> = ({
             <p className="text-xs text-slate-600 dark:text-slate-400">
               {activeStep.isUnconfirmed || !activeStep.checkedDate
                 ? 'Not confirmed yet. Please check the official website.'
-                : `Checked on ${activeStep.checkedDate}`}
+                : `Checked on ${activeStep.checkedDate}${activeStep.checkedSourceName ? ` — Source: ${activeStep.checkedSourceName}` : ''}`}
             </p>
           </div>
         </div>
+
+        {/* Official Sources & Checked Dates for Specific Rules on This Step */}
+        {activeStep.sourceCitations && activeStep.sourceCitations.length > 0 && (
+          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
+              Where each rule was checked ({activeRoute.countryName} official links)
+            </span>
+            <ul className="space-y-1.5 text-xs sm:text-sm">
+              {activeStep.sourceCitations.map((cit, cIdx) => (
+                <li key={cIdx} className="flex flex-wrap items-center justify-between gap-2 text-slate-700 dark:text-slate-300">
+                  <span className="font-semibold text-slate-900 dark:text-white">{cit.label}</span>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <a
+                      href={cit.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-bold text-blue-700 dark:text-blue-400 underline"
+                    >
+                      <span>{cit.sourceName}</span>
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                    </a>
+                    {cit.checkedDate && (
+                      <span className="text-slate-500 dark:text-slate-400">
+                        Checked on {cit.checkedDate}
+                      </span>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* CONNECTED EXISTING SCHOOLS (Shown at study-related steps, filtered to country) */}
         {activeStep.connectSchools && filteredUniversities.length > 0 && (

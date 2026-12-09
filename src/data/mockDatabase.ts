@@ -74,7 +74,7 @@ export const INITIAL_DOCUMENTS: DocumentRecord[] = [
   },
   {
     id: 'doc_2',
-    title: 'Education Evaluation Report (WES / ZAB / Ecctis)',
+    title: 'Education / Degree Evaluation Report',
     category: 'CREDENTIAL_EVALUATION',
     fileName: 'Sample_ECA_Report.pdf',
     fileSize: '820 KB',

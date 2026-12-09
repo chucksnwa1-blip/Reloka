@@ -1,4 +1,4 @@
-import { JourneyRouteConfig, JourneyStepContent, VisaPathway } from '../types';
+import { JourneyRouteConfig, JourneyStepCitation, JourneyStepContent, TargetCountry, VisaPathway } from '../types';
 import { LAST_CHECKED_DATE } from './groundedPathwayRepository';
 
 interface RouteTemplateOverrides {
@@ -8,6 +8,9 @@ interface RouteTemplateOverrides {
     whatToDo: string[];
     howLongItTakes: string;
     howMuchItCostsOfficial: string;
+    officialLinkLabel?: string;
+    officialUrl?: string;
+    sourceCitations?: JourneyStepCitation[];
   };
   step2Qualify: {
     whatItIs: string;
@@ -15,6 +18,7 @@ interface RouteTemplateOverrides {
     whatToDo: string[];
     howLongItTakes: string;
     howMuchItCostsOfficial: string;
+    sourceCitations?: JourneyStepCitation[];
   };
   step3DocumentsOrJob: {
     title: string;
@@ -25,6 +29,7 @@ interface RouteTemplateOverrides {
     howLongItTakes: string;
     howMuchItCostsOfficial: string;
     approxCostUSD?: number;
+    sourceCitations?: JourneyStepCitation[];
   };
   step4Language: {
     whatItIs: string;
@@ -98,6 +103,7 @@ interface RouteTemplateOverrides {
 
 function buildUnified12Steps(
   base: {
+    countryCode: TargetCountry;
     officialSourceName: string;
     officialUrl: string;
     lastChecked: string;
@@ -113,6 +119,7 @@ function buildUnified12Steps(
     {
       stepNumber: 1,
       stepKey: 'choose_route',
+      destinationCountry: base.countryCode,
       title: 'Choose your route',
       whatItIs: o.step1Choose.whatItIs,
       whyItMatters: o.step1Choose.whyItMatters,
@@ -121,14 +128,17 @@ function buildUnified12Steps(
       requiredDocCategories: ['PASSPORT'],
       howLongItTakes: o.step1Choose.howLongItTakes,
       howMuchItCostsOfficial: o.step1Choose.howMuchItCostsOfficial,
-      officialLinkLabel: `Open ${base.officialSourceName}`,
-      officialUrl: base.officialUrl,
+      officialLinkLabel: o.step1Choose.officialLinkLabel || `Open ${base.officialSourceName}`,
+      officialUrl: o.step1Choose.officialUrl || base.officialUrl,
       checkedDate,
+      checkedSourceName: base.officialSourceName,
+      sourceCitations: o.step1Choose.sourceCitations,
       isUnconfirmed: base.isComingSoon
     },
     {
       stepNumber: 2,
       stepKey: 'check_qualify',
+      destinationCountry: base.countryCode,
       title: 'Check you qualify',
       whatItIs: o.step2Qualify.whatItIs,
       whyItMatters: o.step2Qualify.whyItMatters,
@@ -140,11 +150,14 @@ function buildUnified12Steps(
       officialLinkLabel: 'Check official rules',
       officialUrl: base.officialUrl,
       checkedDate,
+      checkedSourceName: base.officialSourceName,
+      sourceCitations: o.step2Qualify.sourceCitations,
       isUnconfirmed: base.isComingSoon
     },
     {
       stepNumber: 3,
       stepKey: base.requiresJobOffer ? 'get_job_offer' : 'gather_documents',
+      destinationCountry: base.countryCode,
       title: o.step3DocumentsOrJob.title,
       whatItIs: o.step3DocumentsOrJob.whatItIs,
       whyItMatters: o.step3DocumentsOrJob.whyItMatters,
@@ -159,6 +172,8 @@ function buildUnified12Steps(
       officialLinkLabel: base.requiresJobOffer ? 'Official sponsor & work rules' : 'Official document list',
       officialUrl: base.officialUrl,
       checkedDate,
+      checkedSourceName: base.officialSourceName,
+      sourceCitations: o.step3DocumentsOrJob.sourceCitations,
       isUnconfirmed: base.isComingSoon,
       originNoteCategory: base.requiresJobOffer ? 'police' : 'birth',
       connectSchools: base.isStudyLinked,
@@ -168,11 +183,12 @@ function buildUnified12Steps(
     {
       stepNumber: 4,
       stepKey: 'language_test',
+      destinationCountry: base.countryCode,
       title: 'English or language test',
       whatItIs: o.step4Language.whatItIs,
       whyItMatters: o.step4Language.whyItMatters,
       whatToDo: o.step4Language.whatToDo,
-      whatYouNeed: ['Valid passport to book the test', 'Approved test score sheet (IELTS, PTE, CELPIP, or Goethe)'],
+      whatYouNeed: ['Valid passport to book the test', 'Approved language score sheet accepted by this destination'],
       requiredDocCategories: ['PASSPORT'],
       howLongItTakes: o.step4Language.howLongItTakes,
       howMuchItCostsOfficial: o.step4Language.howMuchItCostsOfficial,
@@ -180,12 +196,14 @@ function buildUnified12Steps(
       officialLinkLabel: 'Official language rules',
       officialUrl: base.officialUrl,
       checkedDate,
+      checkedSourceName: base.officialSourceName,
       isUnconfirmed: base.isComingSoon,
       originNoteCategory: 'language'
     },
     {
       stepNumber: 5,
       stepKey: 'check_certificates',
+      destinationCountry: base.countryCode,
       title: 'Check your certificates',
       whatItIs: o.step5Certificates.whatItIs,
       whyItMatters: o.step5Certificates.whyItMatters,
@@ -198,6 +216,7 @@ function buildUnified12Steps(
       officialLinkLabel: 'Official qualification rules',
       officialUrl: base.officialUrl,
       checkedDate,
+      checkedSourceName: base.officialSourceName,
       isUnconfirmed: base.isComingSoon,
       originNoteCategory: 'certificates',
       connectSchools: o.step5Certificates.connectSchools ?? base.isStudyLinked
@@ -205,6 +224,7 @@ function buildUnified12Steps(
     {
       stepNumber: 6,
       stepKey: 'money_proof',
+      destinationCountry: base.countryCode,
       title: 'Prepare your money proof',
       whatItIs: o.step6MoneyProof.whatItIs,
       whyItMatters: o.step6MoneyProof.whyItMatters,
@@ -217,6 +237,7 @@ function buildUnified12Steps(
       officialLinkLabel: 'Official savings rules',
       officialUrl: base.officialUrl,
       checkedDate,
+      checkedSourceName: base.officialSourceName,
       isUnconfirmed: base.isComingSoon,
       originNoteCategory: 'bank',
       showScamBox: true
@@ -224,6 +245,7 @@ function buildUnified12Steps(
     {
       stepNumber: 7,
       stepKey: 'apply',
+      destinationCountry: base.countryCode,
       title: 'Apply',
       whatItIs: o.step7Apply.whatItIs,
       whyItMatters: o.step7Apply.whyItMatters,
@@ -236,6 +258,7 @@ function buildUnified12Steps(
       officialLinkLabel: o.step7Apply.officialLinkLabel,
       officialUrl: o.step7Apply.officialUrl,
       checkedDate,
+      checkedSourceName: base.officialSourceName,
       isUnconfirmed: base.isComingSoon,
       originNoteCategory: 'police',
       connectLawyers: true,
@@ -244,11 +267,18 @@ function buildUnified12Steps(
     {
       stepNumber: 8,
       stepKey: 'biometrics_appointment',
+      destinationCountry: base.countryCode,
       title: 'Fingerprints and photos or embassy appointment',
       whatItIs: o.step8Biometrics.whatItIs,
       whyItMatters: o.step8Biometrics.whyItMatters,
       whatToDo: o.step8Biometrics.whatToDo,
-      whatYouNeed: ['Appointment confirmation letter', 'Original valid passport', 'TB / medical test (if required for your country)'],
+      whatYouNeed: [
+        'Appointment confirmation letter',
+        'Original valid passport',
+        base.countryCode === 'GBR'
+          ? 'Approved TB clinic certificate (if required for your home country)'
+          : 'Approved panel-doctor medical exam (when requested)'
+      ],
       requiredDocCategories: ['PASSPORT'],
       howLongItTakes: o.step8Biometrics.howLongItTakes,
       howMuchItCostsOfficial: o.step8Biometrics.howMuchItCostsOfficial,
@@ -256,12 +286,14 @@ function buildUnified12Steps(
       officialLinkLabel: 'Official appointment info',
       officialUrl: base.officialUrl,
       checkedDate,
+      checkedSourceName: base.officialSourceName,
       isUnconfirmed: base.isComingSoon,
       originNoteCategory: 'nationality'
     },
     {
       stepNumber: 9,
       stepKey: 'wait_follow_up',
+      destinationCountry: base.countryCode,
       title: 'Wait and follow up',
       whatItIs: o.step9Wait.whatItIs,
       whyItMatters: o.step9Wait.whyItMatters,
@@ -273,11 +305,13 @@ function buildUnified12Steps(
       officialLinkLabel: 'Check processing times',
       officialUrl: base.officialUrl,
       checkedDate,
+      checkedSourceName: base.officialSourceName,
       isUnconfirmed: base.isComingSoon
     },
     {
       stepNumber: 10,
       stepKey: 'get_decision',
+      destinationCountry: base.countryCode,
       title: 'Get your decision',
       whatItIs: o.step10Decision.whatItIs,
       whyItMatters: o.step10Decision.whyItMatters,
@@ -289,11 +323,13 @@ function buildUnified12Steps(
       officialLinkLabel: 'Official post-decision steps',
       officialUrl: base.officialUrl,
       checkedDate,
+      checkedSourceName: base.officialSourceName,
       isUnconfirmed: base.isComingSoon
     },
     {
       stepNumber: 11,
       stepKey: 'prepare_travel',
+      destinationCountry: base.countryCode,
       title: 'Prepare to travel',
       whatItIs: o.step11Travel.whatItIs,
       whyItMatters: o.step11Travel.whyItMatters,
@@ -305,11 +341,13 @@ function buildUnified12Steps(
       officialLinkLabel: 'Pre-arrival guidance',
       officialUrl: base.officialUrl,
       checkedDate,
+      checkedSourceName: base.officialSourceName,
       isUnconfirmed: base.isComingSoon
     },
     {
       stepNumber: 12,
       stepKey: 'arrive_settle',
+      destinationCountry: base.countryCode,
       title: 'Arrive and settle in',
       whatItIs: o.step12Arrive.whatItIs,
       whyItMatters: o.step12Arrive.whyItMatters,
@@ -321,6 +359,7 @@ function buildUnified12Steps(
       officialLinkLabel: 'Arrival & settlement info',
       officialUrl: base.officialUrl,
       checkedDate,
+      checkedSourceName: base.officialSourceName,
       isUnconfirmed: base.isComingSoon
     }
   ];
@@ -341,12 +380,13 @@ function buildComingSoonRoute(pathway: VisaPathway): JourneyRouteConfig {
     requiresJobOffer: isJob,
     isStudyLinked: isStudy,
     officialSourceName: pathway.officialSourceName || 'Official government website',
-    officialUrl: pathway.officialSourceUrl || 'https://www.canada.ca',
+    officialUrl: pathway.officialSourceUrl || '',
     lastChecked: pathway.lastChecked || LAST_CHECKED_DATE,
     steps: buildUnified12Steps(
       {
+        countryCode: pathway.countryCode,
         officialSourceName: pathway.officialSourceName || 'Official government website',
-        officialUrl: pathway.officialSourceUrl || 'https://www.canada.ca',
+        officialUrl: pathway.officialSourceUrl || '',
         lastChecked: pathway.lastChecked || LAST_CHECKED_DATE,
         requiresJobOffer: isJob,
         isStudyLinked: isStudy,
@@ -446,7 +486,7 @@ function buildComingSoonRoute(pathway: VisaPathway): JourneyRouteConfig {
           howMuchItCostsOfficial: pathway.moneyNeededOfficial || 'Not confirmed yet. Please check the official website.',
           approxCostUSD: pathway.estimatedCostUSD,
           officialLinkLabel: `Open ${pathway.officialSourceName || 'Official Site'}`,
-          officialUrl: pathway.officialSourceUrl || 'https://www.canada.ca'
+          officialUrl: pathway.officialSourceUrl || ''
         },
         step8Biometrics: {
           whatItIs: 'Give fingerprints and photos (or attend an embassy appointment) if requested.',
@@ -514,37 +554,90 @@ export function buildAll13JourneyRoutes(pathways: VisaPathway[]): JourneyRouteCo
       requiresJobOffer: false,
       officialSourceName: 'canada.ca (IRCC)',
       officialUrl: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry.html',
-      lastChecked: LAST_CHECKED_DATE,
+      lastChecked: '2026-12-09',
       steps: buildUnified12Steps(
         {
+          countryCode: 'CAN',
           officialSourceName: 'canada.ca (IRCC)',
           officialUrl: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry.html',
-          lastChecked: LAST_CHECKED_DATE,
+          lastChecked: '2026-12-09',
           requiresJobOffer: false,
           isComingSoon: false
         },
         {
           step1Choose: {
-            whatItIs: 'Confirm Canada Express Entry (Federal Skilled Worker) matches your work and residency goal.',
-            whyItMatters: 'Express Entry gives permanent residency directly, so you do not need a Canadian job offer first.',
+            whatItIs: 'Confirm Canada Express Entry (Federal Skilled Worker) fits your work experience and permanent residency goal.',
+            whyItMatters:
+              'Express Entry gives permanent residency directly without needing a Canadian job offer first. Meeting the minimum does not guarantee an invitation. You join a pool and the highest scores are invited first. Being eligible does not mean you are accepted.',
             whatToDo: [
-              'Confirm you have at least 1 continuous year of full-time skilled work in the past 10 years.',
-              'Find your job’s TEER code on Canada’s official NOC list (TEER 0, 1, 2, or 3).',
-              'Note that Canada’s Student Direct Stream (SDS) is closed and no longer available.'
+              'Confirm you have at least 1 year of paid, full-time skilled work, or the equal amount of part-time, in one job type in the last 10 years, in TEER 0, 1, 2, or 3 (Canada’s job skill level system).',
+              'Pass at least 67 out of 100 points on the Federal Skilled Worker selection grid.',
+              'Check your job skill level on Canada’s official NOC (National Occupational Classification) job list using the link below.',
+              'Know what you will also need for this route: an approved language test (minimum CLB level 7 — Canadian Language Benchmark 7), your degree checked by an approved Canadian organization (WES, ICAS, IQAS, CES, or ICES), and a medical exam by an approved panel doctor later.'
             ],
             howLongItTakes: '1 to 3 days',
-            howMuchItCostsOfficial: 'Free to research'
+            howMuchItCostsOfficial: 'Free to research',
+            officialLinkLabel: 'Open Canada’s official job list (canada.ca)',
+            officialUrl:
+              'https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/find-national-occupation-code.html',
+            sourceCitations: [
+              {
+                label: 'Canada official job list (NOC / TEER 0, 1, 2, or 3)',
+                url: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/find-national-occupation-code.html',
+                sourceName: 'canada.ca (IRCC)',
+                checkedDate: '2026-12-09'
+              },
+              {
+                label: 'Federal Skilled Worker eligibility (1 year skilled work & 67 out of 100 points)',
+                url: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/who-can-apply/federal-skilled-workers.html',
+                sourceName: 'canada.ca (IRCC)',
+                checkedDate: '2026-12-09'
+              },
+              {
+                label: 'Language test rules (minimum CLB level 7)',
+                url: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/documents/language-test.html',
+                sourceName: 'canada.ca (IRCC)',
+                checkedDate: '2026-12-09'
+              },
+              {
+                label: 'Education check rules (WES, ICAS, IQAS, CES, or ICES)',
+                url: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/documents/education-assessment.html',
+                sourceName: 'canada.ca (IRCC)',
+                checkedDate: '2026-12-09'
+              },
+              {
+                label: 'Medical exam rules (approved panel doctor)',
+                url: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/application/medical-police/medical-exams.html',
+                sourceName: 'canada.ca (IRCC)',
+                checkedDate: '2026-12-09'
+              }
+            ]
           },
           step2Qualify: {
-            whatItIs: 'Check both your 67/100 eligibility score AND your separate CRS ranking score out of 1,200.',
-            whyItMatters: 'You must pass 67/100 to enter the pool, then your CRS score decides if IRCC invites you.',
+            whatItIs:
+              'Check both your 67 out of 100 eligibility score AND your separate CRS (Comprehensive Ranking System — Canada’s 1,200-point pool score).',
+            whyItMatters: 'You must pass 67 out of 100 to enter the pool, then your CRS score decides if IRCC invites you.',
             whatToDo: [
-              'Use Check Your Eligibility on Reloka to see your FSW 67/100 score and CRS score separately.',
-              'Review recent Express Entry invitation cutoffs on canada.ca.',
-              'If CRS is below recent draws, check Provincial Nominee Programs (PNP) or French test bonuses.'
+              'Use Check Your Eligibility on Reloka to see your FSW (Federal Skilled Worker) 67/100 score and CRS score separately.',
+              'Confirmed rule change (3 November 2026): a Canadian job offer no longer needs an LMIA (Labour Market Impact Assessment — an approval document a Canadian employer used to get before hiring from abroad) to count toward Federal Skilled Worker eligibility or Express Entry points.',
+              'Review recent Express Entry invitation cutoffs on canada.ca, or raise your CRS score with higher language results or French.'
             ],
             howLongItTakes: '1 day',
-            howMuchItCostsOfficial: 'Free'
+            howMuchItCostsOfficial: 'Free',
+            sourceCitations: [
+              {
+                label: 'Job offer rules updated 3 November 2026 (no LMIA required)',
+                url: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/documents/job-offer.html',
+                sourceName: 'canada.ca (IRCC)',
+                checkedDate: '2026-12-09'
+              },
+              {
+                label: 'Recent Express Entry changes summary',
+                url: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/changes.html',
+                sourceName: 'canada.ca (IRCC)',
+                checkedDate: '2026-12-09'
+              }
+            ]
           },
           step3DocumentsOrJob: {
             title: 'Gather documents',
@@ -552,15 +645,25 @@ export function buildAll13JourneyRoutes(pathways: VisaPathway[]): JourneyRouteCo
             whyItMatters: 'Employer letters must list exact job duties, hours per week, and pay to count for IRCC points.',
             whatToDo: [
               'Check your passport does not expire soon.',
-              'Ask current and past employers for signed reference letters on company letterhead.',
-              'Check how to obtain a police clearance certificate in your home country below (wait until closer to ITA if police checks expire quickly).'
+              'Ask current and past employers for signed reference letters on company letterhead matching your TEER job duties.',
+              'If you hold a valid Canadian job offer, note that effective 3 November 2026 it no longer requires an LMIA (an employer approval document used under older rules) to count.',
+              'Check how to obtain a police clearance certificate in your home country below (wait until closer to applying if police checks expire quickly).'
             ],
             whatYouNeed: ['Valid passport', 'Signed work reference letters', 'Birth certificate', 'Police clearance plan'],
             howLongItTakes: '2 to 4 weeks',
-            howMuchItCostsOfficial: 'Passport / local document fees vary by country'
+            howMuchItCostsOfficial: 'Passport / local document fees vary by country',
+            sourceCitations: [
+              {
+                label: 'Valid job offer rules (effective 3 November 2026 — no LMIA needed)',
+                url: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/documents/job-offer.html',
+                sourceName: 'canada.ca (IRCC)',
+                checkedDate: '2026-12-09'
+              }
+            ]
           },
           step4Language: {
-            whatItIs: 'Take an approved English or French test (IELTS General, CELPIP, PTE Core, or TEF/TCF) and score at least CLB 7.',
+            whatItIs:
+              'Take an approved English or French test (IELTS General Training, CELPIP-General, PTE Core, or TEF/TCF) and score at least CLB 7 (Canadian Language Benchmark 7).',
             whyItMatters: 'CLB 7 in all 4 skills is required to qualify, and CLB 9+ gives big bonus points in CRS.',
             whatToDo: [
               'Book IELTS General Training, CELPIP-General, or PTE Core (Academic IELTS is NOT accepted for Express Entry).',
@@ -572,11 +675,12 @@ export function buildAll13JourneyRoutes(pathways: VisaPathway[]): JourneyRouteCo
             approxCostUSD: 280
           },
           step5Certificates: {
-            whatItIs: 'Get an Education Credential Assessment (ECA) from an IRCC-approved organization such as WES.',
+            whatItIs:
+              'Get an ECA (Education Credential Assessment — an official check of your foreign degree) from an organization approved by Canada.',
             whyItMatters: 'Canada requires an official ECA report to award education points for degrees earned outside Canada.',
             whatToDo: [
               'Create an account with WES, ICAS, IQAS, CES, or ICES (or MCC/PEBC for doctors/pharmacists).',
-              'Ask your university registrar to send sealed/verified transcripts directly to your chosen body.',
+              'Ask your university registrar to send sealed or verified transcripts directly to your chosen body.',
               'Wait for the ECA reference number (valid for 5 years).'
             ],
             whatYouNeed: ['University degree certificate', 'Official transcripts sent by your school'],
@@ -678,6 +782,7 @@ export function buildAll13JourneyRoutes(pathways: VisaPathway[]): JourneyRouteCo
       lastChecked: LAST_CHECKED_DATE,
       steps: buildUnified12Steps(
         {
+          countryCode: 'GBR',
           officialSourceName: 'gov.uk',
           officialUrl: 'https://www.gov.uk/skilled-worker-visa',
           lastChecked: LAST_CHECKED_DATE,
@@ -687,7 +792,7 @@ export function buildAll13JourneyRoutes(pathways: VisaPathway[]): JourneyRouteCo
         {
           step1Choose: {
             whatItIs: 'Check if the UK Skilled Worker Visa fits your job field and timeline.',
-            whyItMatters: 'Unlike Canada Express Entry, you cannot apply for a UK Skilled Worker Visa without a job offer first.',
+            whyItMatters: 'You cannot apply for a UK Skilled Worker Visa without a confirmed job offer from a licensed UK employer first.',
             whatToDo: [
               'Confirm your occupation is on the UK Eligible Occupations list on gov.uk.',
               'Know that you must obtain a job offer paying at least £41,700 GBP/year (or the higher going rate for that job) before applying.'
@@ -835,6 +940,7 @@ export function buildAll13JourneyRoutes(pathways: VisaPathway[]): JourneyRouteCo
       lastChecked: LAST_CHECKED_DATE,
       steps: buildUnified12Steps(
         {
+          countryCode: 'DEU',
           officialSourceName: 'make-it-in-germany.com',
           officialUrl: 'https://www.make-it-in-germany.com/en/visa-residence/types/opportunity-card',
           lastChecked: LAST_CHECKED_DATE,
@@ -847,7 +953,7 @@ export function buildAll13JourneyRoutes(pathways: VisaPathway[]): JourneyRouteCo
             whyItMatters: 'It lets you move to Germany for up to 12 months without a job offer and work part-time (up to 20 hrs/week) while interviewing.',
             whatToDo: [
               'Check the two ways in: either full degree recognition in Germany, OR at least 6 out of 14 points with a degree or 2-year trade qualification.',
-              'Check if you have access to €13,092 EUR for a German blocked account.'
+              'Check if you have access to €13,092 EUR for a German Sperrkonto (a locked German bank account that pays you monthly living money).'
             ],
             howLongItTakes: '1 to 2 days',
             howMuchItCostsOfficial: 'Free to research'
@@ -992,6 +1098,7 @@ export function buildAll13JourneyRoutes(pathways: VisaPathway[]): JourneyRouteCo
       lastChecked: LAST_CHECKED_DATE,
       steps: buildUnified12Steps(
         {
+          countryCode: 'AUS',
           officialSourceName: 'immi.homeaffairs.gov.au',
           officialUrl: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-independent-189/points-tested',
           lastChecked: LAST_CHECKED_DATE,
@@ -1059,7 +1166,7 @@ export function buildAll13JourneyRoutes(pathways: VisaPathway[]): JourneyRouteCo
           },
           step6MoneyProof: {
             whatItIs: 'Budget for the official Subclass 189 visa fee (from AUD $6,135 for the main applicant).',
-            whyItMatters: 'Subclass 189 does not list a fixed bank savings threshold like Canada, but the visa application fee itself is high and non-refundable.',
+            whyItMatters: 'Subclass 189 does not publish a fixed bank savings threshold, but the visa application fee itself is high and non-refundable.',
             whatToDo: [
               'Check exact visa charges on Home Affairs Visa Pricing Estimator for yourself and any spouse/children.',
               'Ensure your card can clear international AUD payments cleanly.'

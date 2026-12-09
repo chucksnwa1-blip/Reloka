@@ -24,7 +24,7 @@ const RED_FLAGS = [
   {
     title: 'Agents selling "job offers" or "Certificates of Sponsorship"',
     description:
-      'Real employers never charge workers to get hired or sell sponsorship letters. Paying for a fake Certificate of Sponsorship or LMIA leads to visa refusal and multi-year bans.'
+      'Real employers never charge workers to get hired or sell sponsorship letters. Paying for a fake Certificate of Sponsorship (UK work code) or LMIA (Labour Market Impact Assessment — an employer work approval document) leads to visa refusal and multi-year bans.'
   },
   {
     title: 'Offers to "arrange" bank statements or savings',

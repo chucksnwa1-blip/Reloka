@@ -29,6 +29,7 @@ import {
   LAST_CHECKED_DATE,
   calculateStaleness
 } from '../data/groundedPathwayRepository';
+import { runWholeSiteMixUpAudit } from '../utils/contentConsistencyAudit';
 
 const CACHE_FILE_PATH = path.resolve(process.cwd(), 'data', 'grounded_policy_cache.json');
 const AUDIT_STATE_FILE_PATH = path.resolve(process.cwd(), 'data', 'official_rules_audit.json');
@@ -1357,6 +1358,7 @@ Respond strictly with valid JSON (no markdown fences):
     const allRoutes = Object.values(this.auditState.factsByRoute);
     const pendingReviews = this.auditState.pendingReviews.filter((r) => r.status === 'PENDING');
     const couldNotCheckRoutes = allRoutes.filter((r) => r.lastAttemptOutcome === 'Could not check');
+    const contentAudit = runWholeSiteMixUpAudit();
 
     return {
       dailySummary: this.auditState.dailySummary,
@@ -1364,7 +1366,8 @@ Respond strictly with valid JSON (no markdown fences):
       pendingReviews,
       couldNotCheckRoutes,
       changeLog: this.auditState.changeLog,
-      activeRuleChangesCount: this.getActiveRuleChanges().length
+      activeRuleChangesCount: this.getActiveRuleChanges().length,
+      contentAudit
     };
   }
 

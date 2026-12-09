@@ -67,10 +67,10 @@ const TUTORIAL_DATA: TutorialGuide[] = [
     narrationScript:
       'To use Canada Express Entry as a Federal Skilled Worker, you first need at least 67 out of 100 points on the selection grid, at least 1 year of skilled work experience, CLB 7 language scores, and $15,263 Canadian dollars in savings for one person. After entering the pool, your separate CRS score out of 1,200 decides whether you receive an invitation.',
     keyTakeaways: [
-      'Two separate scores: 67/100 to qualify, then CRS out of 1,200 to get invited',
+      'Two separate scores: 67/100 to qualify, then CRS (pool ranking score) out of 1,200 to get invited',
       '1-person savings minimum is $15,263 CAD (confirmed on canada.ca)',
       'Higher IELTS/TEF scores (CLB 9+) add major bonus points in CRS',
-      'Canada Student Direct Stream (SDS) has closed and is no longer offered'
+      'From 3 November 2026, a Canadian job offer no longer needs an LMIA (employer approval letter) to count'
     ],
     chapters: [
       {

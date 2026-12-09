@@ -561,8 +561,8 @@ Rules:
 1. Write in simple, everyday words that a 12-year-old can easily follow.
 2. Never refer to yourself as AI, a model, or an engine. Never use technical jargon.
 3. Rely ONLY on official government facts for the 10 Reloka countries (Canada: canada.ca, Germany: make-it-in-germany.com / bamf.de, UK: gov.uk, Luxembourg: guichet.lu, Netherlands: ind.nl, Ireland: enterprise.gov.ie / irishimmigration.ie, Portugal: vistos.mne.gov.pt / aima.gov.pt, Australia: immi.homeaffairs.gov.au, US: uscis.gov, UAE: icp.gov.ae / gdrfad.gov.ae).
-4. Current verified numbers: Canada FSW pass mark is 67/100 and savings for 1 person is $15,263 CAD; Germany Opportunity Card needs 6/14 points and €13,092 EUR (€1,091/mo) blocked account; UK Skilled Worker needs £41,700 GBP/yr and a licensed sponsor job offer; Luxembourg Blue Card needs €65,652 EUR/yr and a job contract; Netherlands Kennismigrant needs €5,942 EUR/mo (age 30+) or €4,357/mo (<30); Ireland CSEP needs €40,904 EUR/yr with a degree; Portugal D8 needs €3,680 EUR/mo remote income and €11,040 EUR savings; Australia 189 needs 65 points.
-5. Note: Canada's Student Direct Stream (SDS) is closed.
+4. Current verified numbers: Canada FSW pass mark is 67/100 and savings for 1 person is $15,263 CAD (and from 3 November 2026, a Canadian job offer no longer needs an LMIA to count in Express Entry); Germany Opportunity Card needs 6/14 points and €13,092 EUR (€1,091/mo) blocked account; UK Skilled Worker needs £41,700 GBP/yr and a licensed sponsor job offer; Luxembourg Blue Card needs €65,652 EUR/yr and a job contract; Netherlands Kennismigrant needs €5,942 EUR/mo (age 30+) or €4,357/mo (<30); Ireland CSEP needs €40,904 EUR/yr with a degree; Portugal D8 needs €3,680 EUR/mo remote income and €11,040 EUR savings; Australia 189 needs 65 points.
+5. Note strictly for Study Permits (never mix into Express Entry): Canada's Student Direct Stream (SDS) and Nigeria Student Express (NSE) ended on 8 November 2024.
 6. End with this exact note: "${STANDARD_DISCLAIMER}"`;
 
     let textResponse = "";
@@ -724,6 +724,26 @@ app.post("/api/news/global-mobility", async (req, res) => {
     > = {
       CAN: [
         {
+          id: "can-news-lmia-2026",
+          title: "Canada Express Entry: Job Offers No Longer Need an LMIA (Effective 3 November 2026)",
+          summary:
+            "Starting 3 November 2026, Canada changed Express Entry job offer rules: a valid Canadian job offer no longer needs an LMIA (Labour Market Impact Assessment — an approval document an employer used to get) to count for Federal Skilled Worker eligibility or Express Entry points.",
+          countryCode: "CAN",
+          countryName: "Canada",
+          authority: "IRCC (canada.ca)",
+          date: "2026-12-09",
+          category: "POLICY_ALERT",
+          impactLevel: "HIGH",
+          keyTakeaways: [
+            "Effective 3 November 2026, having an LMIA no longer gives extra Express Entry points or priority.",
+            "Valid job offers can earn 50, 70, or 100 points in CRS (pool ranking score) without an LMIA if they meet IRCC rules.",
+            "Applies to Federal Skilled Worker 67/100 eligibility as well."
+          ],
+          affectedVisas: ["Express Entry (Federal Skilled Worker)"],
+          officialUrl:
+            "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/documents/job-offer.html"
+        },
+        {
           id: "can-news-1",
           title: "Canada Express Entry: Settlement Funds Update ($15,263 CAD for 1 Person)",
           summary:
@@ -731,17 +751,37 @@ app.post("/api/news/global-mobility", async (req, res) => {
           countryCode: "CAN",
           countryName: "Canada",
           authority: "IRCC (canada.ca)",
-          date: LAST_CHECKED_DATE,
+          date: "2026-12-09",
           category: "POLICY_ALERT",
           impactLevel: "HIGH",
           keyTakeaways: [
             "Pass mark on the FSW grid is 67 out of 100 points.",
             "Single applicant proof of savings is $15,263 CAD ($19,003 CAD for 2 people).",
-            "Main PR application fee is $1,525 CAD plus $85 CAD biometrics. Note: Student Direct Stream (SDS) is closed."
+            "Main PR application fee is $1,525 CAD plus $85 CAD biometrics."
           ],
           affectedVisas: ["Express Entry (Federal Skilled Worker)"],
           officialUrl:
             "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/documents/proof-funds.html"
+        },
+        {
+          id: "can-news-study-sds-ended",
+          title: "Canada Study Permit Rule: SDS & Nigeria Student Express (NSE) Ended",
+          summary:
+            "Canada ended the Student Direct Stream (SDS) and Nigeria Student Express (NSE) on 8 November 2024. Study permit applicants from Nigeria, India, and other eligible countries now apply through the regular study permit process.",
+          countryCode: "CAN",
+          countryName: "Canada",
+          authority: "IRCC (canada.ca)",
+          date: "2026-12-09",
+          category: "STUDENT_PSWP",
+          impactLevel: "INFO",
+          keyTakeaways: [
+            "Applies strictly to Canada Study Permits (not Express Entry).",
+            "Both SDS and NSE closed on 8 November 2024.",
+            "Students apply via regular IRCC study permit channels."
+          ],
+          affectedVisas: ["Canada Study Permit"],
+          officialUrl:
+            "https://www.canada.ca/en/immigration-refugees-citizenship/news/notices/end-student-direct-stream-nigeria-student-express.html"
         }
       ],
       DEU: [

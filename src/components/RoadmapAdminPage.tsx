@@ -101,6 +101,37 @@ interface AuditChangeLogEntry {
   undoneAt?: string;
 }
 
+interface ContentAuditIssue {
+  id: string;
+  issueType: 'UNTAGGED_HIDDEN' | 'CROSS_COUNTRY_MIXUP' | 'ROUTE_MIXUP' | 'MISSING_SOURCE';
+  area: string;
+  location: string;
+  destinationTag: string;
+  matchedTerm?: string;
+  reason: string;
+  statusLabel: 'Needs review';
+}
+
+interface HiddenUntaggedItem {
+  id: string;
+  area: string;
+  title: string;
+  reason: string;
+  statusLabel: 'Needs review';
+}
+
+interface WholeSiteAuditResult {
+  status: 'CLEAN' | 'NEEDS_REVIEW';
+  checkedAt: string;
+  totalItemsScanned: number;
+  mixUpCount: number;
+  untaggedHiddenCount: number;
+  missingSourceCount: number;
+  needsReviewCount: number;
+  issues: ContentAuditIssue[];
+  hiddenUntaggedItems: HiddenUntaggedItem[];
+}
+
 interface AuditStateData {
   dailySummary: {
     lastRunAt: string | null;
@@ -117,6 +148,7 @@ interface AuditStateData {
   couldNotCheckRoutes: AuditRouteFact[];
   changeLog: AuditChangeLogEntry[];
   activeRuleChangesCount: number;
+  contentAudit?: WholeSiteAuditResult;
 }
 
 interface RoadmapAdminPageProps {
@@ -1006,6 +1038,126 @@ export const RoadmapAdminPage: React.FC<RoadmapAdminPageProps> = ({ onRulesUpdat
               })}
             </div>
           </section>
+
+          {/* Whole-Site Mix-Up & Source Check */}
+          {auditState.contentAudit && (
+            <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <ShieldAlert
+                    className={`w-5 h-5 ${
+                      auditState.contentAudit.status === 'CLEAN' ? 'text-emerald-600' : 'text-amber-600'
+                    }`}
+                  />
+                  <div>
+                    <h2 className="text-lg font-extrabold text-[#0f3d5e] dark:text-white">
+                      Whole-Site Mix-Up &amp; Source Check
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Checks all 13 routes, 12 steps per route, home-country notes, route cards, and PDF roadmaps ({auditState.contentAudit.totalItemsScanned} items checked).
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className={`px-3 py-1 rounded-xl text-xs font-extrabold border ${
+                    auditState.contentAudit.status === 'CLEAN'
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
+                      : 'bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-700'
+                  }`}
+                >
+                  {auditState.contentAudit.status === 'CLEAN'
+                    ? 'Clean — No Mix-Ups Found'
+                    : `${auditState.contentAudit.needsReviewCount} Needs review`}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                  <span className="text-xs font-bold text-slate-500 block">Items Checked</span>
+                  <span className="text-xl font-black text-slate-900 dark:text-white">
+                    {auditState.contentAudit.totalItemsScanned}
+                  </span>
+                </div>
+                <div
+                  className={`p-3 rounded-2xl border ${
+                    auditState.contentAudit.mixUpCount > 0
+                      ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700'
+                      : 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800'
+                  }`}
+                >
+                  <span className="text-xs font-bold text-slate-600 dark:text-slate-300 block">Country Mix-Ups</span>
+                  <span className="text-xl font-black text-slate-900 dark:text-white">
+                    {auditState.contentAudit.mixUpCount}
+                  </span>
+                </div>
+                <div
+                  className={`p-3 rounded-2xl border ${
+                    auditState.contentAudit.untaggedHiddenCount > 0
+                      ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700'
+                      : 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800'
+                  }`}
+                >
+                  <span className="text-xs font-bold text-slate-600 dark:text-slate-300 block">Untagged (Hidden)</span>
+                  <span className="text-xl font-black text-slate-900 dark:text-white">
+                    {auditState.contentAudit.untaggedHiddenCount}
+                  </span>
+                </div>
+                <div
+                  className={`p-3 rounded-2xl border ${
+                    auditState.contentAudit.missingSourceCount > 0
+                      ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700'
+                      : 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800'
+                  }`}
+                >
+                  <span className="text-xs font-bold text-slate-600 dark:text-slate-300 block">Missing Source Link</span>
+                  <span className="text-xl font-black text-slate-900 dark:text-white">
+                    {auditState.contentAudit.missingSourceCount}
+                  </span>
+                </div>
+              </div>
+
+              {auditState.contentAudit.issues.length === 0 ? (
+                <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800 text-sm text-emerald-900 dark:text-emerald-200 font-medium">
+                  Every route, step, home-country note, and roadmap checked clean: one destination per route, all notes tagged, and official source links present.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {auditState.contentAudit.issues.map((issue) => (
+                    <div
+                      key={issue.id}
+                      className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800 space-y-1 text-sm"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <strong className="text-slate-900 dark:text-white">{issue.location}</strong>
+                        <span className="px-2.5 py-0.5 rounded-lg bg-amber-200 text-amber-950 text-xs font-extrabold">
+                          {issue.statusLabel}
+                        </span>
+                      </div>
+                      <p className="text-slate-700 dark:text-slate-300">{issue.reason}</p>
+                      <p className="text-xs text-slate-500">
+                        Tag: <strong>{issue.destinationTag}</strong> • Type: <strong>{issue.issueType}</strong>
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {auditState.contentAudit.hiddenUntaggedItems.length > 0 && (
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+                  <strong className="text-sm text-slate-900 dark:text-white block">
+                    Hidden Untagged Notes Waiting for Your Review ({auditState.contentAudit.hiddenUntaggedItems.length})
+                  </strong>
+                  <ul className="space-y-1 text-xs text-slate-700 dark:text-slate-300">
+                    {auditState.contentAudit.hiddenUntaggedItems.map((item) => (
+                      <li key={item.id}>
+                        <strong>{item.title}</strong> ({item.area}) — {item.reason} [{item.statusLabel}]
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+          )}
         </div>
       )}
 
