@@ -50,6 +50,7 @@ import {
   calculateUKSkilledWorkerScore,
   calculateAustraliaPoints
 } from '../utils/immigrationRulesEngine';
+import { RouteDestinationVisual } from './RelokaIllustrations';
 
 interface EligibilityEngineProps {
   userProfile: RelocationProfile;
@@ -287,10 +288,10 @@ export const EligibilityEngine: React.FC<EligibilityEngineProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ countryCode: country, forceRefresh: true })
       });
+      const data = await res.json().catch(() => null);
       if (!res.ok) {
-        throw new Error('Could not reach the server.');
+        throw new Error(data?.error || 'Could not reach the server.');
       }
-      const data = await res.json();
       if (data?.success && data?.data) {
         setGroundedMap((prev) => ({
           ...prev,
@@ -693,20 +694,24 @@ export const EligibilityEngine: React.FC<EligibilityEngineProps> = ({
                 return (
                   <article
                     key={route.id}
-                    className={`bg-white dark:bg-slate-900 rounded-2xl border p-5 space-y-3 transition-all ${
+                    className={`group bg-white dark:bg-slate-900 rounded-2xl border p-5 space-y-3 transition-all ${
                       isSelected
                         ? 'border-blue-600 ring-2 ring-blue-500/20 shadow-md'
                         : 'border-slate-200 dark:border-slate-800 shadow-xs'
                     }`}
                   >
+                    <RouteDestinationVisual
+                      countryCode={route.countryCode}
+                      flagEmoji={route.flagEmoji}
+                      countryName={route.countryName}
+                      badgeText={idx === 0 ? 'Best Route' : undefined}
+                      badgeTone="emerald"
+                      heightClass="h-28"
+                    />
+
                     <div className="flex items-start justify-between gap-3">
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          {idx === 0 && (
-                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-bold">
-                              Best Route
-                            </span>
-                          )}
                           {route.requiresJobOffer && (
                             <span className="px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-bold inline-flex items-center gap-1">
                               <Briefcase className="w-3 h-3" />
@@ -715,7 +720,7 @@ export const EligibilityEngine: React.FC<EligibilityEngineProps> = ({
                           )}
                         </div>
                         <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
-                          {route.flagEmoji} {route.countryName}: {route.pathwayName}
+                          {route.countryName}: {route.pathwayName}
                         </h3>
                       </div>
 

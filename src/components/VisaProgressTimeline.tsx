@@ -39,6 +39,7 @@ import { buildAll13JourneyRoutes } from '../data/journeyTemplates';
 import { ScamWarningBox } from './ScamWarningBox';
 import { ListingVerificationBadge } from './ListingVerificationBadge';
 import { STANDARD_DISCLAIMER } from '../utils/immigrationRulesEngine';
+import { JourneyStepIllustration } from './RelokaIllustrations';
 
 interface VisaProgressTimelineProps {
   userProfile: RelocationProfile;
@@ -431,14 +432,17 @@ export const VisaProgressTimeline: React.FC<VisaProgressTimelineProps> = ({
 
       {/* Active Step Main Card */}
       <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-8 shadow-xs space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
-          <div className="space-y-1">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-300">
-              Step {activeStep.stepNumber} of 12
-            </span>
-            <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">
-              {activeStep.title}
-            </h2>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div className="flex items-center gap-4">
+            <JourneyStepIllustration stepNumber={activeStep.stepNumber} />
+            <div className="space-y-1">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+                Step {activeStep.stepNumber} of 12
+              </span>
+              <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">
+                {activeStep.title}
+              </h2>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

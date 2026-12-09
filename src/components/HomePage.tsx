@@ -11,9 +11,9 @@ import {
   CheckCircle2,
   ChevronDown,
   Globe2,
-  Flag
+  Flag,
+  Check
 } from 'lucide-react';
-import heroVisualImg from '../assets/images/reloka_hero_visual_1796757025940.jpg';
 import { RelocationProfile, VisaPathway } from '../types';
 import {
   PRIMARY_ORIGIN_CODES,
@@ -22,6 +22,7 @@ import {
 } from '../data/originCountries';
 import { buildAll13JourneyRoutes } from '../data/journeyTemplates';
 import { ScamWarningBox } from './ScamWarningBox';
+import { RouteDestinationVisual, HomeFeatureIllustration } from './RelokaIllustrations';
 
 interface HomePageProps {
   userProfile: RelocationProfile;
@@ -167,25 +168,47 @@ export const HomePage: React.FC<HomePageProps> = ({
   return (
     <div className="space-y-12 pb-10">
       {/* 1. HERO SECTION */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-8 lg:p-10 shadow-xs">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-7 space-y-5">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#0f3d5e]/10 dark:bg-teal-950/60 text-[#0f3d5e] dark:text-teal-300 text-sm font-bold">
-              <ShieldCheck className="w-4 h-4 shrink-0" />
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#071e31] via-[#0f3d5e] to-[#0d5c63] text-white p-6 sm:p-10 lg:p-14 shadow-xl border border-white/10">
+        {/* Subtle fine grid texture + ambient glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-20"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px)',
+            backgroundSize: '36px 36px'
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-20 w-96 h-96 rounded-full bg-teal-400/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -left-16 w-80 h-80 rounded-full bg-amber-400/15 blur-3xl"
+        />
+
+        <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+          <div className="lg:col-span-6 space-y-6">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white/10 border border-amber-300/30 text-amber-200 text-sm font-bold backdrop-blur-xs">
+              <ShieldCheck className="w-4 h-4 text-amber-300 shrink-0" />
               <span>13 official visa routes across 10 countries</span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
-              Your move abroad, one clear step at a time
+            <h1 className="text-3xl sm:text-5xl lg:text-[3.35rem] font-extrabold text-white tracking-[-0.025em] leading-[1.08]">
+              Your move abroad,{' '}
+              <span className="bg-gradient-to-r from-teal-200 via-amber-200 to-amber-300 bg-clip-text text-transparent">
+                one clear step at a time
+              </span>
             </h1>
 
-            <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+            <p className="text-base sm:text-lg text-slate-200 leading-relaxed max-w-xl">
               Compare official visa rules, money requirements, and simple 12-step checklists written in everyday words.
             </p>
 
             {/* Where are you from? Selector */}
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">
-              <label htmlFor="home-origin-select" className="block text-sm font-extrabold text-slate-800 dark:text-slate-200">
+            <div className="p-4 sm:p-5 rounded-2xl bg-slate-950/35 border border-white/15 backdrop-blur-md space-y-3">
+              <label htmlFor="home-origin-select" className="block text-sm font-extrabold text-amber-200">
                 Where are you from?
               </label>
 
@@ -198,10 +221,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                       key={oc.code}
                       type="button"
                       onClick={() => onUpdateOriginCountry(oc.code)}
-                      className={`min-h-[44px] px-3 py-2 rounded-xl border text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      className={`min-h-[44px] px-3 py-2 rounded-xl border text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all ${
                         active
-                          ? 'bg-[#0f3d5e] text-white border-[#0f3d5e]'
-                          : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-100'
+                          ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-sm'
+                          : 'bg-white/10 text-white border-white/20 hover:bg-white/20'
                       }`}
                     >
                       <span>{oc.flagEmoji}</span>
@@ -211,31 +234,31 @@ export const HomePage: React.FC<HomePageProps> = ({
                 })}
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 pt-1">
                 <select
                   id="home-origin-select"
                   value={activeOrigin.code}
                   onChange={(e) => onUpdateOriginCountry(e.target.value)}
-                  className="min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold text-slate-900 dark:text-white"
+                  className="min-h-[44px] px-3 py-2 rounded-xl border border-white/25 bg-slate-900/90 text-sm font-semibold text-white"
                 >
                   {ORIGIN_COUNTRIES.map((oc) => (
-                    <option key={oc.code} value={oc.code}>
+                    <option key={oc.code} value={oc.code} className="bg-slate-900 text-white">
                       {oc.flagEmoji} {oc.name} ({oc.currency})
                     </option>
                   ))}
                 </select>
-                <span className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                  Currency & local document guides adjusted for <strong>{activeOrigin.name}</strong> ({activeOrigin.currency}).
+                <span className="text-xs sm:text-sm text-slate-200">
+                  Currency & local document guides adjusted for <strong className="text-white">{activeOrigin.name}</strong> ({activeOrigin.currency}).
                 </span>
               </div>
             </div>
 
-            {/* Hero Buttons */}
+            {/* Hero Buttons (all words untouched, >=48px tall) */}
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
                 onClick={() => onNavigate('eligibility')}
-                className="min-h-[48px] px-6 py-3 rounded-xl bg-[#0f3d5e] hover:bg-[#0b2f49] text-white font-extrabold text-base inline-flex items-center gap-2 shadow-sm cursor-pointer transition-colors"
+                className="min-h-[50px] px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 active:translate-y-0.5 text-slate-950 font-extrabold text-base inline-flex items-center gap-2 shadow-lg shadow-amber-950/30 cursor-pointer transition-all"
               >
                 <span>Check My Options</span>
                 <ArrowRight className="w-5 h-5" />
@@ -244,7 +267,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <button
                 type="button"
                 onClick={scrollToHowItWorks}
-                className="min-h-[48px] px-5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold text-base cursor-pointer transition-colors"
+                className="min-h-[50px] px-5 py-3 rounded-xl border border-white/35 bg-white/5 hover:bg-white/15 active:translate-y-0.5 text-white font-bold text-base cursor-pointer transition-all"
               >
                 See How It Works
               </button>
@@ -252,29 +275,131 @@ export const HomePage: React.FC<HomePageProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('roadmap')}
-                className="min-h-[48px] px-5 py-3 rounded-xl bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 text-[#0d5c63] dark:text-teal-300 hover:bg-teal-100 font-bold text-base inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="min-h-[48px] px-4 py-3 rounded-xl bg-teal-400/15 border border-teal-300/35 text-teal-100 hover:bg-teal-400/25 font-bold text-sm sm:text-base inline-flex items-center gap-1.5 cursor-pointer transition-all"
               >
-                <FileText className="w-4 h-4" />
+                <FileText className="w-4 h-4 text-amber-300" />
                 <span>My Reloka Roadmap (PDF)</span>
               </button>
 
               <button
                 type="button"
                 onClick={onOpenOnboarding}
-                className="min-h-[44px] px-3 py-2 text-sm font-bold text-teal-800 dark:text-teal-300 hover:underline cursor-pointer"
+                className="min-h-[44px] px-3 py-2 text-sm font-bold text-amber-200 hover:text-amber-100 hover:underline cursor-pointer"
               >
                 Edit my details
               </button>
             </div>
           </div>
 
-          <div className="lg:col-span-5">
-            <div className="rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 shadow-sm">
-              <img
-                src={heroVisualImg}
-                alt="Calm workspace with passport, travel notebook, and destination guide"
-                className="w-full aspect-[4/3] object-cover"
-              />
+          {/* Right Visual: Real Reloka Phone Screen + Glowing Route SVG + Floating Glass Cards */}
+          <div className="lg:col-span-6 relative flex flex-col items-center justify-center py-2">
+            {/* Glowing curved route line: Home -> Step markers -> Destination */}
+            <div className="w-full max-w-[440px] mb-3 px-2">
+              <div className="flex items-center justify-between text-xs font-bold text-slate-200 mb-1">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 border border-white/15">
+                  <span>{activeOrigin.flagEmoji}</span>
+                  <span>Home: {activeOrigin.name}</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-400/20 border border-amber-300/35 text-amber-200">
+                  <span>🇨🇦</span>
+                  <span>Destination</span>
+                </span>
+              </div>
+              <svg viewBox="0 0 380 38" className="w-full h-9 overflow-visible" aria-hidden="true">
+                <path
+                  d="M 18 28 Q 190 2 362 24"
+                  fill="none"
+                  stroke="rgba(255,255,255,0.22)"
+                  strokeWidth="2.5"
+                />
+                <path
+                  d="M 18 28 Q 190 2 362 24"
+                  fill="none"
+                  stroke="#fbbf24"
+                  strokeWidth="2.5"
+                  className="reloka-route-flow"
+                />
+                <circle cx="18" cy="28" r="5" fill="#5eead4" stroke="#071e31" strokeWidth="2" />
+                <circle cx="108" cy="14" r="3.5" fill="#ffffff" />
+                <circle cx="192" cy="10" r="4" fill="#fbbf24" />
+                <circle cx="278" cy="14" r="3.5" fill="#ffffff" />
+                <circle cx="362" cy="24" r="5.5" fill="#fbbf24" stroke="#071e31" strokeWidth="2" />
+              </svg>
+            </div>
+
+            <div className="relative w-full max-w-[420px] flex items-center justify-center">
+              {/* Refined Phone Frame showing authentic Reloka UI */}
+              <div className="w-[270px] sm:w-[292px] rounded-[2rem] bg-slate-950 p-2.5 shadow-2xl border border-white/20">
+                <div className="w-16 h-1.5 rounded-full bg-slate-700 mx-auto my-1.5" />
+                <div className="rounded-[1.5rem] bg-slate-50 text-slate-900 p-4 space-y-3.5">
+                  {/* Real screen header */}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-lg bg-[#0f3d5e] text-white text-xs font-black flex items-center justify-center">
+                        R
+                      </span>
+                      <span className="text-xs font-extrabold text-[#0f3d5e]">Step 4 of 12</span>
+                    </div>
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-teal-100 text-teal-900">
+                      33%
+                    </span>
+                  </div>
+
+                  {/* Step progress bar */}
+                  <div className="space-y-1.5">
+                    <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                      <div className="h-full w-1/3 rounded-full bg-[#0d5c63]" />
+                    </div>
+                    <p className="text-xs font-bold text-slate-800">
+                      Book your English or language test
+                    </p>
+                  </div>
+
+                  {/* Real Match Card inside phone */}
+                  <div className="p-3 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                        Strong Match
+                      </span>
+                      <span className="text-[11px] font-semibold text-slate-500">🇨🇦 Canada</span>
+                    </div>
+                    <p className="text-xs font-extrabold text-slate-900 leading-snug">
+                      Express Entry (Federal Skilled Worker)
+                    </p>
+                    <div className="grid grid-cols-2 gap-1.5 text-[11px] bg-slate-50 p-2 rounded-xl border border-slate-100">
+                      <div>
+                        <span className="text-slate-500 block">Pass mark</span>
+                        <strong className="text-slate-900">67 / 100 pts</strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-500 block">Savings</span>
+                        <strong className="text-slate-900">$15,263 CAD</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Real mini action row */}
+                  <div className="flex items-center justify-between text-[11px] font-bold text-[#0d5c63]">
+                    <span className="inline-flex items-center gap-1">
+                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>canada.ca link</span>
+                    </span>
+                    <span className="px-2.5 py-1 rounded-lg bg-[#0f3d5e] text-white">Next step &rarr;</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Floating glass card 1 (Desktop/Tablet) */}
+              <div className="hidden sm:flex flex-col gap-0.5 absolute -left-4 lg:-left-6 top-8 px-3.5 py-2.5 rounded-2xl bg-white/12 border border-white/25 backdrop-blur-md shadow-lg text-white max-w-[158px]">
+                <span className="text-[11px] font-extrabold text-amber-300">Official Sources Only</span>
+                <span className="text-xs font-semibold text-slate-100">canada.ca • gov.uk • ind.nl</span>
+              </div>
+
+              {/* Floating glass card 2 */}
+              <div className="hidden sm:flex flex-col gap-0.5 absolute -right-3 lg:-right-5 bottom-10 px-3.5 py-2.5 rounded-2xl bg-white/12 border border-white/25 backdrop-blur-md shadow-lg text-white max-w-[162px]">
+                <span className="text-[11px] font-extrabold text-teal-200">Personal Roadmap PDF</span>
+                <span className="text-xs font-semibold text-slate-100">Fees in {activeOrigin.currency}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -349,18 +474,15 @@ export const HomePage: React.FC<HomePageProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {WHAT_RELOKA_DOES.map((feat, idx) => {
-            const Icon = feat.icon;
             const isSoon = feat.status === 'Coming soon';
             return (
               <div
                 key={idx}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-xs"
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-xs hover:border-[#0d5c63]/50 transition-colors"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-[#0f3d5e] dark:text-teal-300 flex items-center justify-center">
-                      <Icon className="w-5 h-5" />
-                    </div>
+                    <HomeFeatureIllustration index={idx} />
                     {isSoon && (
                       <span className="px-2.5 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-bold">
                         Coming soon
@@ -420,21 +542,16 @@ export const HomePage: React.FC<HomePageProps> = ({
                 key={route.pathwayId}
                 type="button"
                 onClick={() => onStartJourneyForRoute(route.pathwayId)}
-                className="text-left p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 hover:border-[#0f3d5e] dark:hover:border-teal-500 transition-colors flex flex-col justify-between gap-3 cursor-pointer"
+                className="group text-left p-3.5 sm:p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 hover:border-[#0f3d5e] dark:hover:border-teal-500 hover:shadow-sm transition-all flex flex-col justify-between gap-3 cursor-pointer"
               >
-                <div className="space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-2xl leading-none">{route.flagEmoji}</span>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-lg text-xs font-extrabold border ${
-                        isFull
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
-                          : 'bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800'
-                      }`}
-                    >
-                      {isFull ? 'Full guide' : 'Coming soon'}
-                    </span>
-                  </div>
+                <div className="space-y-3">
+                  <RouteDestinationVisual
+                    countryCode={route.countryCode}
+                    flagEmoji={route.flagEmoji}
+                    countryName={route.countryName}
+                    badgeText={isFull ? 'Full guide' : 'Coming soon'}
+                    badgeTone={isFull ? 'emerald' : 'amber'}
+                  />
                   <div>
                     <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
                       {route.countryName}: {route.routeTitle}

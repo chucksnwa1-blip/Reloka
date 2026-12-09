@@ -1850,17 +1850,25 @@ export function evaluateAllRoutesForProfile(
   });
 
   const evaluated = basePathways.map((route) => {
+    const routeCache = cachedThresholds?.byRoute?.[route.id] || cachedThresholds?.[route.countryCode];
     let matchLevel: MatchLevel = 'HARD';
     let matchLabel: MatchLabel = 'Hard to Qualify';
     let plainReason = '';
     let internalRankScore = 20;
     let updatedScoreBreakdown = { ...route.scoreBreakdown };
     let deterministicEligibility = route.deterministicEligibility ? { ...route.deterministicEligibility } : undefined;
+    let dynamicMoneyNeededOfficial = route.moneyNeededOfficial;
+    let dynamicMinFundsUSD = route.minFundsRequiredUSD;
+    const dynamicProcessingTime = routeCache?.processingTime || route.processingTimeMonths;
+    const dynamicSourceUrl = routeCache?.sourceUrl || route.officialSourceUrl;
+    const dynamicLastChecked = routeCache?.lastVerified || route.lastChecked;
 
     switch (route.id) {
       case 'pw_can_express_entry': {
-        const requiredCAD = cachedThresholds?.CAN?.livingFundsMin || getIRCCRequiredFundsCAD(familySize);
+        const requiredCAD = routeCache?.livingFundsMin || getIRCCRequiredFundsCAD(familySize);
         const requiredUSD = Math.round(requiredCAD * 0.74);
+        dynamicMinFundsUSD = requiredUSD;
+        dynamicMoneyNeededOfficial = `$${Number(requiredCAD).toLocaleString()} CAD savings (1 person)`;
         const hasFunds = fundsUSD >= requiredUSD;
 
         if (fswResult.isEligible && hasFunds) {
@@ -1868,12 +1876,12 @@ export function evaluateAllRoutesForProfile(
             matchLevel = 'STRONG';
             matchLabel = 'Strong Match';
             internalRankScore = 92;
-            plainReason = `Your details (${age} yrs, ${eduText}, ${exp} yrs work, CLB ${clb}, ${fundsText}) pass the 67-point grid (${fswResult.totalScore}/100), meet the $${requiredCAD.toLocaleString()} CAD savings rule, and give a competitive CRS score of ${crsResult.totalCRS}/1,200. ${userFactsSuffix}`;
+            plainReason = `Your details (${age} yrs, ${eduText}, ${exp} yrs work, CLB ${clb}, ${fundsText}) pass the ${fswResult.passMark}-point grid (${fswResult.totalScore}/100), meet the $${requiredCAD.toLocaleString()} CAD savings rule, and give a competitive CRS score of ${crsResult.totalCRS}/1,200. ${userFactsSuffix}`;
           } else {
             matchLevel = 'POSSIBLE';
             matchLabel = 'Possible Match';
             internalRankScore = 72;
-            plainReason = `You pass the 67-point grid (${fswResult.totalScore}/100) and meet the $${requiredCAD.toLocaleString()} CAD savings rule with ${fundsText}. However, your separate CRS ranking score (${crsResult.totalCRS}/1,200) may be below recent general draw cutoffs. ${userFactsSuffix}`;
+            plainReason = `You pass the ${fswResult.passMark}-point grid (${fswResult.totalScore}/100) and meet the $${requiredCAD.toLocaleString()} CAD savings rule with ${fundsText}. However, your separate CRS ranking score (${crsResult.totalCRS}/1,200) may be below recent general draw cutoffs. ${userFactsSuffix}`;
           }
         } else {
           matchLevel = 'HARD';
@@ -1924,8 +1932,11 @@ export function evaluateAllRoutesForProfile(
       }
 
       case 'pw_deu_opportunity_card': {
-        const reqEUR = cachedThresholds?.DEU?.livingFundsMin || 13092;
+        const reqEUR = routeCache?.livingFundsMin || 13092;
+        const passMarkDe = routeCache?.pointsPassMark || 6;
         const reqUSD = Math.round(reqEUR * 1.087);
+        dynamicMinFundsUSD = reqUSD;
+        dynamicMoneyNeededOfficial = `€${Number(reqEUR).toLocaleString()} EUR blocked account (€${Math.round(reqEUR / 12).toLocaleString()}/mo)`;
         const hasFunds = fundsUSD >= reqUSD;
         const hasQualification = edu === 'PHD' || edu === 'MASTERS' || edu === 'BACHELORS' || edu === 'DIPLOMA';
         const deCalc = calculateGermanyChancenkarteScore({
@@ -1940,18 +1951,19 @@ export function evaluateAllRoutesForProfile(
           spouseMeetsChancenkarte: false,
           hasBlockedAccountProof: hasFunds
         });
+        const meetsPass = deCalc.isEligible || deCalc.totalPoints >= passMarkDe;
 
         if (!hasQualification) {
           matchLevel = 'HARD';
           matchLabel = 'Hard to Qualify';
           internalRankScore = 20;
           plainReason = `You entered ${eduText}. Germany’s Opportunity Card needs a university degree or at least 2 years of vocational training, plus €${reqEUR.toLocaleString()} EUR in a blocked account. ${userFactsSuffix}`;
-        } else if (hasFunds && deCalc.isEligible && clb >= 7) {
+        } else if (hasFunds && meetsPass && clb >= 7) {
           matchLevel = 'STRONG';
           matchLabel = 'Strong Match';
           internalRankScore = 90;
-          plainReason = `Your ${eduText}, ${exp} yrs work, age ${age}, and savings (${fundsText}) meet the Opportunity Card points rule and the €${reqEUR.toLocaleString()} EUR blocked account rule without needing a job offer first. ${userFactsSuffix}`;
-        } else if (deCalc.totalPoints >= 6 && fundsUSD >= reqUSD * 0.65) {
+          plainReason = `Your ${eduText}, ${exp} yrs work, age ${age}, and savings (${fundsText}) meet the Opportunity Card points rule (${passMarkDe}/14) and the €${reqEUR.toLocaleString()} EUR blocked account rule without needing a job offer first. ${userFactsSuffix}`;
+        } else if (deCalc.totalPoints >= passMarkDe && fundsUSD >= reqUSD * 0.65) {
           matchLevel = 'POSSIBLE';
           matchLabel = 'Possible Match';
           internalRankScore = 66;
@@ -1962,7 +1974,7 @@ export function evaluateAllRoutesForProfile(
           matchLevel = 'HARD';
           matchLabel = 'Hard to Qualify';
           internalRankScore = 30;
-          plainReason = `Your entered savings (${fundsText}) are well below the €${reqEUR.toLocaleString()} EUR (~$${reqUSD.toLocaleString()} USD) blocked account needed, or points are below 6/14. ${userFactsSuffix}`;
+          plainReason = `Your entered savings (${fundsText}) are well below the €${reqEUR.toLocaleString()} EUR (~$${reqUSD.toLocaleString()} USD) blocked account needed, or points are below ${passMarkDe}/14. ${userFactsSuffix}`;
         }
 
         updatedScoreBreakdown = {
@@ -1978,8 +1990,8 @@ export function evaluateAllRoutesForProfile(
         deterministicEligibility = {
           chancenkarteScore: {
             totalPoints: deCalc.totalPoints,
-            passMark: 6,
-            isEligible: deCalc.isEligible,
+            passMark: passMarkDe,
+            isEligible: meetsPass,
             explanation: deCalc.explanation
           }
         };
@@ -1987,7 +1999,10 @@ export function evaluateAllRoutesForProfile(
       }
 
       case 'pw_gbr_skilled_worker': {
-        const ukSalaryMin = cachedThresholds?.GBR?.annualSalaryMin || 41700;
+        const ukSalaryMin = routeCache?.annualSalaryMin || 41700;
+        const ukFundsGBP = routeCache?.livingFundsMin || 1270;
+        dynamicMinFundsUSD = Math.round(ukFundsGBP * 1.282);
+        dynamicMoneyNeededOfficial = `£${Number(ukFundsGBP).toLocaleString()} GBP savings + £${Number(ukSalaryMin).toLocaleString()} GBP/yr job offer`;
         const ukCalc = calculateUKSkilledWorkerScore(
           {
             hasLicensedSponsorOffer: hasJobOffer,
@@ -1998,9 +2013,9 @@ export function evaluateAllRoutesForProfile(
             isOnImmigrationSalaryList: false,
             isNewEntrantUnder26: age > 0 && age < 26
           },
-          cachedThresholds?.GBR
+          routeCache
         );
-        const hasMaintenance = fundsUSD >= 1650;
+        const hasMaintenance = fundsUSD >= dynamicMinFundsUSD;
 
         if (!hasJobOffer) {
           matchLevel = 'NEEDS_JOB_OFFER';
@@ -2011,12 +2026,12 @@ export function evaluateAllRoutesForProfile(
           matchLevel = 'STRONG';
           matchLabel = 'Strong Match';
           internalRankScore = 88;
-          plainReason = `You entered a job offer, English level (${langOverall}), and ${fundsText} meeting the £1,270 GBP savings rule. Make sure your UK offer pays at least £${ukSalaryMin.toLocaleString()} GBP/year. ${userFactsSuffix}`;
+          plainReason = `You entered a job offer, English level (${langOverall}), and ${fundsText} meeting the £${ukFundsGBP.toLocaleString()} GBP savings rule. Make sure your UK offer pays at least £${ukSalaryMin.toLocaleString()} GBP/year. ${userFactsSuffix}`;
         } else if (clb >= 5) {
           matchLevel = 'POSSIBLE';
           matchLabel = 'Possible Match';
           internalRankScore = 64;
-          plainReason = `You have a job offer, so make sure your contract pays at least £${ukSalaryMin.toLocaleString()} GBP/year and keep £1,270 GBP in your bank for 28 days (or have your employer cover it). ${userFactsSuffix}`;
+          plainReason = `You have a job offer, so make sure your contract pays at least £${ukSalaryMin.toLocaleString()} GBP/year and keep £${ukFundsGBP.toLocaleString()} GBP in your bank for 28 days (or have your employer cover it). ${userFactsSuffix}`;
         } else {
           matchLevel = 'HARD';
           matchLabel = 'Hard to Qualify';
@@ -2048,17 +2063,19 @@ export function evaluateAllRoutesForProfile(
       }
 
       case 'pw_lux_eu_blue_card': {
+        const luxSalaryMin = routeCache?.annualSalaryMin || 65652;
         const hasDegree = edu === 'BACHELORS' || edu === 'MASTERS' || edu === 'PHD';
+        dynamicMoneyNeededOfficial = `Job offer paying €${Number(luxSalaryMin).toLocaleString()} EUR/year + €80 visa fee`;
         if (!hasJobOffer) {
           matchLevel = 'NEEDS_JOB_OFFER';
           matchLabel = 'Needs a job offer first';
           internalRankScore = 46;
-          plainReason = `You entered that you are applying ${jobOfferText}. Luxembourg’s EU Blue Card requires a signed work contract (6+ months) paying at least €65,652 EUR/year. Next step: apply to employers in Luxembourg. ${userFactsSuffix}`;
+          plainReason = `You entered that you are applying ${jobOfferText}. Luxembourg’s EU Blue Card requires a signed work contract (6+ months) paying at least €${luxSalaryMin.toLocaleString()} EUR/year. Next step: apply to employers in Luxembourg. ${userFactsSuffix}`;
         } else if (hasDegree || exp >= 5) {
           matchLevel = 'STRONG';
           matchLabel = 'Strong Match';
           internalRankScore = 86;
-          plainReason = `With a job offer and ${eduText} (${exp} yrs work), you fit the main profile once your contract pays €65,652+ EUR/year. ${userFactsSuffix}`;
+          plainReason = `With a job offer and ${eduText} (${exp} yrs work), you fit the main profile once your contract pays €${luxSalaryMin.toLocaleString()}+ EUR/year. ${userFactsSuffix}`;
         } else {
           matchLevel = 'HARD';
           matchLabel = 'Hard to Qualify';
@@ -2069,7 +2086,9 @@ export function evaluateAllRoutesForProfile(
       }
 
       case 'pw_nld_kennismigrant': {
-        const minMonthly = age < 30 ? 4357 : 5942;
+        const base30Plus = routeCache?.monthlySalaryMin || 5942;
+        const minMonthly = age < 30 ? Math.min(4357, base30Plus) : base30Plus;
+        dynamicMoneyNeededOfficial = `IND sponsor salary: €${Number(minMonthly).toLocaleString()} EUR/month (age ${age < 30 ? '<30' : '30+'})`;
         if (!hasJobOffer) {
           matchLevel = 'NEEDS_JOB_OFFER';
           matchLabel = 'Needs a job offer first';
@@ -2079,13 +2098,16 @@ export function evaluateAllRoutesForProfile(
           matchLevel = 'STRONG';
           matchLabel = 'Strong Match';
           internalRankScore = 87;
-          plainReason = `You entered a job offer. If your employer is an IND sponsor paying at least €${minMonthly.toLocaleString()} EUR/month (for age ${age}), processing usually takes 2-4 weeks. ${userFactsSuffix}`;
+          plainReason = `You entered a job offer. If your employer is an IND sponsor paying at least €${minMonthly.toLocaleString()} EUR/month (for age ${age}), processing usually takes ${dynamicProcessingTime}. ${userFactsSuffix}`;
         }
         break;
       }
 
       case 'pw_nld_zoekjaar': {
         const hasPostGrad = edu === 'MASTERS' || edu === 'PHD';
+        if (routeCache?.applicationFee) {
+          dynamicMoneyNeededOfficial = `Visa fee ${routeCache.applicationFee} (no fixed savings limit listed)`;
+        }
         if (hasPostGrad && age <= 38) {
           matchLevel = 'POSSIBLE';
           matchLabel = 'Possible Match';
@@ -2101,17 +2123,19 @@ export function evaluateAllRoutesForProfile(
       }
 
       case 'pw_irl_csep': {
+        const irlSalaryMin = routeCache?.annualSalaryMin || 40904;
         const hasDegree = edu === 'BACHELORS' || edu === 'MASTERS' || edu === 'PHD';
+        dynamicMoneyNeededOfficial = `Job offer paying €${Number(irlSalaryMin).toLocaleString()} EUR/yr + €1,000 permit fee`;
         if (!hasJobOffer) {
           matchLevel = 'NEEDS_JOB_OFFER';
           matchLabel = 'Needs a job offer first';
           internalRankScore = 45;
-          plainReason = `You entered that you are applying ${jobOfferText}. Ireland’s Critical Skills Permit requires a 2-year job offer paying at least €40,904 EUR/year (with a matching degree) or €68,911 EUR/year. Next step: apply to Irish employers. ${userFactsSuffix}`;
+          plainReason = `You entered that you are applying ${jobOfferText}. Ireland’s Critical Skills Permit requires a 2-year job offer paying at least €${irlSalaryMin.toLocaleString()} EUR/year (with a matching degree) or €68,911 EUR/year. Next step: apply to Irish employers. ${userFactsSuffix}`;
         } else if (hasDegree) {
           matchLevel = 'STRONG';
           matchLabel = 'Strong Match';
           internalRankScore = 85;
-          plainReason = `You entered a job offer and ${eduText}. If your role is on Ireland’s Critical Skills list paying €40,904+ EUR/year for 2+ years, this is a strong route. ${userFactsSuffix}`;
+          plainReason = `You entered a job offer and ${eduText}. If your role is on Ireland’s Critical Skills list paying €${irlSalaryMin.toLocaleString()}+ EUR/year for 2+ years, this is a strong route. ${userFactsSuffix}`;
         } else {
           matchLevel = 'POSSIBLE';
           matchLabel = 'Possible Match';
@@ -2130,23 +2154,28 @@ export function evaluateAllRoutesForProfile(
       }
 
       case 'pw_prt_digital_nomad': {
-        const minSavingsUSD = Math.round(11040 * 1.087); // ~12,000 USD
+        const prtSavingsEUR = routeCache?.livingFundsMin || 11040;
+        const prtMonthlyEUR = routeCache?.monthlySalaryMin || 3680;
+        const minSavingsUSD = Math.round(prtSavingsEUR * 1.087);
+        dynamicMinFundsUSD = minSavingsUSD;
+        dynamicMoneyNeededOfficial = `€${Number(prtSavingsEUR).toLocaleString()} EUR savings + €${Number(prtMonthlyEUR).toLocaleString()} EUR/mo remote income`;
         const hasSavings = fundsUSD >= minSavingsUSD;
         if (hasSavings && exp >= 2) {
           matchLevel = 'POSSIBLE';
           matchLabel = 'Possible Match';
           internalRankScore = 68;
-          plainReason = `Your entered savings (${fundsText}) cover Portugal’s €11,040 EUR savings rule and you have ${exp} yrs experience. You only qualify if you also earn €3,680+ EUR/month remotely from outside Portugal. ${userFactsSuffix}`;
+          plainReason = `Your entered savings (${fundsText}) cover Portugal’s €${prtSavingsEUR.toLocaleString()} EUR savings rule and you have ${exp} yrs experience. You only qualify if you also earn €${prtMonthlyEUR.toLocaleString()}+ EUR/month remotely from outside Portugal. ${userFactsSuffix}`;
         } else {
           matchLevel = 'HARD';
           matchLabel = 'Hard to Qualify';
           internalRankScore = 26;
-          plainReason = `Your entered details (${fundsText}, ${exp} yrs work) fall short of Portugal’s D8 savings rule (€11,040 EUR / ~$${minSavingsUSD.toLocaleString()} USD) or steady remote income rule (€3,680 EUR/month). ${userFactsSuffix}`;
+          plainReason = `Your entered details (${fundsText}, ${exp} yrs work) fall short of Portugal’s D8 savings rule (€${prtSavingsEUR.toLocaleString()} EUR / ~$${minSavingsUSD.toLocaleString()} USD) or steady remote income rule (€${prtMonthlyEUR.toLocaleString()} EUR/month). ${userFactsSuffix}`;
         }
         break;
       }
 
       case 'pw_aus_subclass_189': {
+        const ausPassMark = routeCache?.pointsPassMark || 65;
         const englishLevel = clb >= 9 ? 'SUPERIOR' : clb >= 8 ? 'PROFICIENT' : clb >= 7 ? 'COMPETENT' : 'NONE';
         const ausQual =
           edu === 'PHD'
@@ -2169,22 +2198,23 @@ export function evaluateAllRoutesForProfile(
           partnerSkills: familySize > 1 ? 'COMPETENT_ENGLISH_ONLY' : 'SINGLE_APPLICANT',
           nomination: 'INDEPENDENT_189'
         });
+        const ausEligible = age < 45 && ausQual !== 'NONE' && englishLevel !== 'NONE' && ausCalc.totalPoints >= ausPassMark;
 
-        if (age >= 45 || ausQual === 'NONE' || englishLevel === 'NONE' || !ausCalc.isEligible) {
+        if (!ausEligible) {
           matchLevel = 'HARD';
           matchLabel = 'Hard to Qualify';
           internalRankScore = Math.max(15, Math.min(50, ausCalc.totalPoints - 15));
-          plainReason = `Based on ${age} yrs, ${eduText}, ${exp} yrs work, and language score ${langOverall}: you score ${ausCalc.totalPoints}/100 points (minimum 65, age under 45, Competent English, and post-secondary skills assessment required). ${userFactsSuffix}`;
+          plainReason = `Based on ${age} yrs, ${eduText}, ${exp} yrs work, and language score ${langOverall}: you score ${ausCalc.totalPoints}/100 points (minimum ${ausPassMark}, age under 45, Competent English, and post-secondary skills assessment required). ${userFactsSuffix}`;
         } else if (ausCalc.totalPoints >= 80) {
           matchLevel = 'STRONG';
           matchLabel = 'Strong Match';
           internalRankScore = 84;
-          plainReason = `Your details (${age} yrs, ${eduText}, ${exp} yrs work, high English) score ${ausCalc.totalPoints} points (pass mark 65), making you competitive once your skills assessment passes. ${userFactsSuffix}`;
+          plainReason = `Your details (${age} yrs, ${eduText}, ${exp} yrs work, high English) score ${ausCalc.totalPoints} points (pass mark ${ausPassMark}), making you competitive once your skills assessment passes. ${userFactsSuffix}`;
         } else {
           matchLevel = 'POSSIBLE';
           matchLabel = 'Possible Match';
           internalRankScore = 65;
-          plainReason = `Your details score ${ausCalc.totalPoints} points (meets the 65-point minimum), though many invitations go to applicants with 80+ points. ${userFactsSuffix}`;
+          plainReason = `Your details score ${ausCalc.totalPoints} points (meets the ${ausPassMark}-point minimum), though many invitations go to applicants with 80+ points. ${userFactsSuffix}`;
         }
 
         updatedScoreBreakdown = {
@@ -2200,14 +2230,17 @@ export function evaluateAllRoutesForProfile(
         deterministicEligibility = {
           australiaPointsScore: {
             totalPoints: ausCalc.totalPoints,
-            passMark: 65,
-            isEligible: ausCalc.isEligible
+            passMark: ausPassMark,
+            isEligible: ausEligible
           }
         };
         break;
       }
 
       case 'pw_usa_eb2_niw': {
+        if (routeCache?.applicationFee) {
+          dynamicMoneyNeededOfficial = `Filing fees: ${routeCache.applicationFee} (no fixed savings balance)`;
+        }
         const meetsAdvancedDegree = edu === 'PHD' || edu === 'MASTERS' || (edu === 'BACHELORS' && exp >= 5);
         if (meetsAdvancedDegree && exp >= 5) {
           matchLevel = 'POSSIBLE';
@@ -2229,17 +2262,19 @@ export function evaluateAllRoutesForProfile(
       }
 
       case 'pw_are_golden_visa': {
+        const uaeMonthlyMin = routeCache?.monthlySalaryMin || 30000;
         const hasDegree = edu === 'BACHELORS' || edu === 'MASTERS' || edu === 'PHD';
+        dynamicMoneyNeededOfficial = `UAE job contract paying AED ${Number(uaeMonthlyMin).toLocaleString()}/month`;
         if (!hasJobOffer) {
           matchLevel = 'NEEDS_JOB_OFFER';
           matchLabel = 'Needs a job offer first';
           internalRankScore = 44;
-          plainReason = `You entered that you are applying ${jobOfferText}. The UAE 10-Year Golden Visa employment track requires a valid UAE job contract paying at least AED 30,000/month and an attested Bachelor’s degree. ${userFactsSuffix}`;
+          plainReason = `You entered that you are applying ${jobOfferText}. The UAE 10-Year Golden Visa employment track requires a valid UAE job contract paying at least AED ${uaeMonthlyMin.toLocaleString()}/month and an attested Bachelor’s degree. ${userFactsSuffix}`;
         } else if (hasDegree) {
           matchLevel = 'STRONG';
           matchLabel = 'Strong Match';
           internalRankScore = 82;
-          plainReason = `You entered a job offer and ${eduText}. If your UAE contract pays at least AED 30,000/month, you fit the 10-Year Golden Visa rules. ${userFactsSuffix}`;
+          plainReason = `You entered a job offer and ${eduText}. If your UAE contract pays at least AED ${uaeMonthlyMin.toLocaleString()}/month, you fit the 10-Year Golden Visa rules. ${userFactsSuffix}`;
         } else {
           matchLevel = 'HARD';
           matchLabel = 'Hard to Qualify';
@@ -2250,17 +2285,19 @@ export function evaluateAllRoutesForProfile(
       }
 
       case 'pw_are_green_visa': {
+        const uaeAnnualMin = routeCache?.annualSalaryMin || 180000;
+        const uaeTwoYrTotal = uaeAnnualMin * 2;
         const hasQual = edu === 'BACHELORS' || edu === 'MASTERS' || edu === 'PHD' || edu === 'DIPLOMA';
         if (hasQual && exp >= 2 && fundsUSD >= 25000) {
           matchLevel = 'POSSIBLE';
           matchLabel = 'Possible Match';
           internalRankScore = 64;
-          plainReason = `With ${eduText}, ${exp} yrs experience, and ${fundsText}, you may apply without a local employer if you hold a UAE freelance permit and prove AED 360,000 (~$98,000 USD) in 2-year self-employed earnings or financial solvency. ${userFactsSuffix}`;
+          plainReason = `With ${eduText}, ${exp} yrs experience, and ${fundsText}, you may apply without a local employer if you hold a UAE freelance permit and prove AED ${uaeTwoYrTotal.toLocaleString()} (~$98,000 USD) in 2-year self-employed earnings or financial solvency. ${userFactsSuffix}`;
         } else {
           matchLevel = 'HARD';
           matchLabel = 'Hard to Qualify';
           internalRankScore = 24;
-          plainReason = `The UAE 5-Year Green Visa for freelancers requires a Bachelor’s/specialized diploma plus AED 360,000 in 2-year self-employed income or solvency proof (entered: ${eduText}, ${fundsText}). ${userFactsSuffix}`;
+          plainReason = `The UAE 5-Year Green Visa for freelancers requires a Bachelor’s/specialized diploma plus AED ${uaeTwoYrTotal.toLocaleString()} in 2-year self-employed income or solvency proof (entered: ${eduText}, ${fundsText}). ${userFactsSuffix}`;
         }
         break;
       }
@@ -2273,6 +2310,11 @@ export function evaluateAllRoutesForProfile(
 
     return {
       ...route,
+      moneyNeededOfficial: dynamicMoneyNeededOfficial,
+      minFundsRequiredUSD: dynamicMinFundsUSD,
+      processingTimeMonths: dynamicProcessingTime,
+      officialSourceUrl: dynamicSourceUrl,
+      lastChecked: dynamicLastChecked,
       matchLevel,
       matchLabel,
       plainReason,

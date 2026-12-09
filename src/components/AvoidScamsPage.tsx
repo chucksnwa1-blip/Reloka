@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { OFFICIAL_REGISTERS_BY_COUNTRY } from '../data/officialRegisters';
 import { STANDARD_DISCLAIMER } from '../utils/immigrationRulesEngine';
+import { ScamShieldIllustration } from './RelokaIllustrations';
 
 interface AvoidScamsPageProps {
   onNavigate?: (tab: string) => void;
@@ -56,19 +57,22 @@ export const AvoidScamsPage: React.FC<AvoidScamsPageProps> = ({ onNavigate }) =>
   return (
     <div className="max-w-4xl mx-auto space-y-6 py-4 pb-10">
       {/* Header */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xs space-y-4">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-sm font-bold">
-          <ShieldAlert className="w-4 h-4 text-amber-700 dark:text-amber-400" />
-          <span>Stay Safe When Moving Abroad</span>
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div className="space-y-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-sm font-bold">
+            <ShieldAlert className="w-4 h-4 text-amber-700 dark:text-amber-400" />
+            <span>Stay Safe When Moving Abroad</span>
+          </div>
+
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white leading-tight">
+            How to Avoid Visa, Job & School Scams
+          </h1>
+
+          <p className="text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+            Moving to another country takes time, money, and careful planning. Knowing the warning signs protects your money, your personal documents, and your future right to travel.
+          </p>
         </div>
-
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white leading-tight">
-          How to Avoid Visa, Job & School Scams
-        </h1>
-
-        <p className="text-base text-slate-700 dark:text-slate-300 leading-relaxed">
-          Moving to another country takes time, money, and careful planning. Knowing the warning signs protects your money, your personal documents, and your future right to travel.
-        </p>
+        <ScamShieldIllustration />
       </section>
 
       {/* Common Red Flags */}

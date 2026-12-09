@@ -16,10 +16,10 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { STANDARD_DISCLAIMER } from '../utils/immigrationRulesEngine';
-import guideCanadaImg from '../assets/images/guide_canada_steps_1796757026541.jpg';
-import guideGermanyImg from '../assets/images/guide_germany_steps_1796757025306.jpg';
-import guideDocsImg from '../assets/images/guide_documents_prep_1796757026563.jpg';
-import guideWorkImg from '../assets/images/guide_work_abroad_1796757027106.jpg';
+import guideCanadaImg from '../assets/images/guide_canada_steps_1796757026541.webp';
+import guideGermanyImg from '../assets/images/guide_germany_steps_1796757025306.webp';
+import guideDocsImg from '../assets/images/guide_documents_prep_1796757026563.webp';
+import guideWorkImg from '../assets/images/guide_work_abroad_1796757027106.webp';
 
 export interface TutorialGuide {
   id: string;
@@ -453,6 +453,8 @@ export const TutorialsSection: React.FC = () => {
               <img
                 src={activeTutorial.thumbnailUrl}
                 alt={activeTutorial.title}
+                loading="lazy"
+                decoding="async"
                 className={`w-full h-full object-cover ${isPlayingAudio ? 'opacity-25' : 'opacity-60'}`}
               />
               {!isPlayingAudio ? (

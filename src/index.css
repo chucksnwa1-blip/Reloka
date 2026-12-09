@@ -23,3 +23,23 @@
     font-size: 16px;
   }
 }
+
+@keyframes relokaRouteFlow {
+  0% {
+    stroke-dashoffset: 24;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.reloka-route-flow {
+  stroke-dasharray: 6 6;
+  animation: relokaRouteFlow 2.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reloka-route-flow {
+    animation: none;
+  }
+}

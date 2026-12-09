@@ -26,7 +26,7 @@ import {
 import { INITIAL_VISA_PATHWAYS } from "./src/data/mockDatabase";
 import { OFFICIAL_COUNTRY_SOURCES, isOfficialGovernmentUrl } from "./src/data/officialSourceDomains";
 import { LAST_CHECKED_DATE } from "./src/data/groundedPathwayRepository";
-import { groundedPolicyService } from "./src/server/groundedPolicyService";
+import { groundedPolicyService, RateLimitError } from "./src/server/groundedPolicyService";
 import {
   getAdminAuthStatus,
   setupInitialAdminPassword,
@@ -409,7 +409,8 @@ app.post("/api/visa/grounded-updates", async (req, res) => {
       else if (name.includes("emirates") || name.includes("uae")) target = "ARE";
     }
 
-    const result = await groundedPolicyService.getCountryData(target, Boolean(forceRefresh));
+    const clientIp = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.ip || "unknown";
+    const result = await groundedPolicyService.getCountryData(target, Boolean(forceRefresh), clientIp);
 
     return res.json({
       success: true,
@@ -420,38 +421,89 @@ app.post("/api/visa/grounded-updates", async (req, res) => {
       lastRefreshedAt: result.data.lastVerifiedDate
     });
   } catch (err: any) {
+    if (err instanceof RateLimitError) {
+      return res.status(429).json({
+        success: false,
+        rateLimited: true,
+        retryAfterSeconds: err.retryAfterSeconds,
+        error: err.message
+      });
+    }
     console.error("Error in /api/visa/grounded-updates:", err);
     res.status(500).json({
       success: false,
-      error: err.message || "Could not check official government pages right now."
+      error: "Could not check official government websites right now. Please try again later."
     });
   }
 });
 
-// Refresh all 10 countries
+// Rate-limited Refresh all 10 countries (admin / scheduled safe trigger)
+let lastPublicAllRefreshAt = 0;
 app.post("/api/visa/refresh-all", async (_req, res) => {
   try {
-    const results = await groundedPolicyService.refreshAllCountries();
+    const now = Date.now();
+    if (now - lastPublicAllRefreshAt < 10 * 60 * 1000) {
+      return res.status(429).json({
+        success: false,
+        rateLimited: true,
+        error: "All countries were checked recently. Please wait a few minutes before checking all 10 countries again."
+      });
+    }
+    lastPublicAllRefreshAt = now;
+    const results = await groundedPolicyService.refreshAllCountries("PUBLIC");
     res.json({
       success: true,
       refreshedAt: new Date().toISOString(),
       successfulCount: results.successful.length,
       failedCount: results.failed.length,
       successful: results.successful,
-      failed: results.failed
+      failed: results.failed,
+      summary: results.summary,
+      thresholds: groundedPolicyService.getStoredThresholds()
     });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message || "Refresh failed" });
+    if (err instanceof RateLimitError) {
+      return res.status(429).json({ success: false, rateLimited: true, error: err.message });
+    }
+    res.status(500).json({ success: false, error: "Could not refresh official rules right now." });
   }
 });
 
-// Read saved official thresholds
+// Scheduled Daily Cron Endpoint (supports Vercel Cron GET/POST)
+const handleCronRefresh: express.RequestHandler = async (req, res) => {
+  try {
+    const cronSecret = process.env.CRON_SECRET;
+    if (cronSecret) {
+      const auth = req.headers.authorization || "";
+      if (auth !== `Bearer ${cronSecret}`) {
+        return res.status(401).json({ success: false, error: "Unauthorized cron request." });
+      }
+    }
+    const results = await groundedPolicyService.refreshAllCountries("CRON");
+    return res.json({
+      success: true,
+      summary: results.summary,
+      successfulCount: results.successful.length,
+      failedCount: results.failed.length
+    });
+  } catch (err: any) {
+    if (err instanceof RateLimitError) {
+      return res.status(429).json({ success: false, error: err.message });
+    }
+    return res.status(500).json({ success: false, error: "Scheduled refresh failed." });
+  }
+};
+app.get("/api/visa/cron-refresh", handleCronRefresh);
+app.post("/api/visa/cron-refresh", handleCronRefresh);
+
+// Read saved official thresholds & active Rule Changes
 app.get("/api/visa/cached-thresholds", (_req, res) => {
   try {
     const thresholds = groundedPolicyService.getStoredThresholds();
     res.json({
       success: true,
       thresholds,
+      ruleChanges: groundedPolicyService.getActiveRuleChanges(),
       timestamp: new Date().toISOString()
     });
   } catch (err: any) {
@@ -927,10 +979,16 @@ Write a short, plain-English summary (3-4 simple sentences, reading level age 12
       // Fallback handled cleanly below
     }
 
-    let articles =
+    const baseArticles =
       normalizedCode === "ALL"
         ? Object.values(CURATED_NEWS_BY_COUNTRY).flat()
         : CURATED_NEWS_BY_COUNTRY[normalizedCode as TargetCountry] || [];
+
+    const autoRuleChanges = groundedPolicyService
+      .getActiveRuleChanges()
+      .filter((rc) => normalizedCode === "ALL" || rc.countryCode === normalizedCode);
+
+    let articles = [...autoRuleChanges, ...baseArticles];
 
     if (category && category !== "ALL") {
       articles = articles.filter((a) => a.category === category);
@@ -1246,6 +1304,93 @@ app.post("/api/roadmap/admin/refund-status", requireRoadmapAdmin, (req, res) => 
     return res.status(404).json({ success: false, error: "Refund request not found." });
   }
   return res.json({ success: true, refund: updated });
+});
+
+// 19. Admin Official Rules Auto-Updater Controls (Protected by requireRoadmapAdmin)
+app.get("/api/visa/admin/audit-state", requireRoadmapAdmin, (_req, res) => {
+  return res.json({
+    success: true,
+    audit: groundedPolicyService.getAdminAuditState(),
+    thresholds: groundedPolicyService.getStoredThresholds()
+  });
+});
+
+app.post("/api/visa/admin/refresh-now", requireRoadmapAdmin, async (req, res) => {
+  try {
+    const countryCode = typeof req.body?.countryCode === "string" ? req.body.countryCode.toUpperCase() : "ALL";
+    if (countryCode !== "ALL" && VALID_10_COUNTRIES.includes(countryCode as TargetCountry)) {
+      const result = await groundedPolicyService.getCountryData(countryCode as TargetCountry, true);
+      return res.json({
+        success: true,
+        message: result.message,
+        audit: groundedPolicyService.getAdminAuditState(),
+        thresholds: groundedPolicyService.getStoredThresholds()
+      });
+    }
+    const results = await groundedPolicyService.refreshAllCountries("ADMIN");
+    return res.json({
+      success: true,
+      message: `Checked ${results.summary.routesChecked} routes across all 10 countries (${results.summary.autoUpdated} auto-updated, ${results.summary.heldForReview} held for review, ${results.summary.couldNotCheck} could not check).`,
+      audit: groundedPolicyService.getAdminAuditState(),
+      thresholds: groundedPolicyService.getStoredThresholds()
+    });
+  } catch (err: any) {
+    if (err instanceof RateLimitError) {
+      return res.status(429).json({ success: false, error: err.message });
+    }
+    return res.status(500).json({ success: false, error: err?.message || "Could not refresh official rules right now." });
+  }
+});
+
+app.post("/api/visa/admin/approve-change", requireRoadmapAdmin, (req, res) => {
+  const reviewId = typeof req.body?.reviewId === "string" ? req.body.reviewId : "";
+  if (!reviewId) {
+    return res.status(400).json({ success: false, error: "Review ID is required." });
+  }
+  const approved = groundedPolicyService.approvePendingChange(reviewId);
+  if (!approved) {
+    return res.status(404).json({ success: false, error: "Pending review item not found." });
+  }
+  return res.json({
+    success: true,
+    review: approved.review,
+    audit: groundedPolicyService.getAdminAuditState(),
+    thresholds: groundedPolicyService.getStoredThresholds()
+  });
+});
+
+app.post("/api/visa/admin/reject-change", requireRoadmapAdmin, (req, res) => {
+  const reviewId = typeof req.body?.reviewId === "string" ? req.body.reviewId : "";
+  if (!reviewId) {
+    return res.status(400).json({ success: false, error: "Review ID is required." });
+  }
+  const rejected = groundedPolicyService.rejectPendingChange(reviewId);
+  if (!rejected) {
+    return res.status(404).json({ success: false, error: "Pending review item not found." });
+  }
+  return res.json({
+    success: true,
+    review: rejected,
+    audit: groundedPolicyService.getAdminAuditState(),
+    thresholds: groundedPolicyService.getStoredThresholds()
+  });
+});
+
+app.post("/api/visa/admin/undo-change", requireRoadmapAdmin, (req, res) => {
+  const logId = typeof req.body?.logId === "string" ? req.body.logId : "";
+  if (!logId) {
+    return res.status(400).json({ success: false, error: "Change log ID is required." });
+  }
+  const undone = groundedPolicyService.undoChangeLogEntry(logId);
+  if (!undone) {
+    return res.status(404).json({ success: false, error: "Change log entry not found or already undone." });
+  }
+  return res.json({
+    success: true,
+    entry: undone,
+    audit: groundedPolicyService.getAdminAuditState(),
+    thresholds: groundedPolicyService.getStoredThresholds()
+  });
 });
 
 // Removed System Architecture inspector endpoint

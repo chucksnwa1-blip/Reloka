@@ -499,7 +499,7 @@ export default function App() {
               />
             )}
 
-            {activeTab === 'admin' && <RoadmapAdminPage />}
+            {activeTab === 'admin' && <RoadmapAdminPage onRulesUpdated={setCachedThresholds} />}
 
             {activeTab === 'journey' && (
               <VisaProgressTimeline

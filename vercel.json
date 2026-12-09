@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/visa/cron-refresh",
+      "schedule": "0 3 * * *"
+    }
+  ]
+}

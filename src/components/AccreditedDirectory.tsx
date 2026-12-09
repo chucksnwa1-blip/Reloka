@@ -28,6 +28,11 @@ import { ListingVerificationBadge } from './ListingVerificationBadge';
 import { ScamWarningBox } from './ScamWarningBox';
 import { OFFICIAL_REGISTERS_BY_COUNTRY } from '../data/officialRegisters';
 import { STANDARD_DISCLAIMER } from '../utils/immigrationRulesEngine';
+import {
+  UniversityCampusIllustration,
+  LawyerInitialsBadge,
+  CalmEmptyStateIllustration
+} from './RelokaIllustrations';
 
 interface AccreditedDirectoryProps {
   universities: UniversityInstitution[];
@@ -389,18 +394,21 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
       {/* SUB-TAB 1: UNIVERSITIES */}
       {subTab === 'UNIVERSITIES' && (
         <div className="space-y-6">
-          <div className="p-5 sm:p-6 rounded-3xl bg-slate-900 border border-slate-800 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg">
-            <div className="space-y-1.5 max-w-xl">
-              <span className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-200 text-xs font-bold border border-blue-400/30">
-                <GraduationCap className="w-3.5 h-3.5" />
-                <span>For Schools & Colleges (Preview)</span>
-              </span>
-              <h3 className="text-base sm:text-lg font-black text-white">
-                Represent a recognized university or college?
-              </h3>
-              <p className="text-sm text-slate-300 leading-relaxed">
-                Preview our school partner form (live review and listing publishing coming soon).
-              </p>
+          <div className="p-5 sm:p-6 rounded-3xl bg-slate-900 border border-slate-800 text-white flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-lg">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+              <UniversityCampusIllustration />
+              <div className="space-y-1.5 max-w-xl">
+                <span className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-200 text-xs font-bold border border-blue-400/30">
+                  <GraduationCap className="w-3.5 h-3.5" />
+                  <span>For Schools & Colleges (Preview)</span>
+                </span>
+                <h3 className="text-base sm:text-lg font-black text-white">
+                  Represent a recognized university or college?
+                </h3>
+                <p className="text-sm text-slate-300 leading-relaxed">
+                  Preview our school partner form (live review and listing publishing coming soon).
+                </p>
+              </div>
             </div>
 
             {onOpenPartnerWizard && (
@@ -416,8 +424,9 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
           </div>
 
           {filteredUniversities.length === 0 ? (
-            <div className="p-8 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl text-sm text-slate-500">
-              No schools match your filter. Try choosing "All 10 Countries" or clearing your search.
+            <div className="p-8 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl text-sm text-slate-500 space-y-3">
+              <CalmEmptyStateIllustration />
+              <p>No schools match your filter. Try choosing "All 10 Countries" or clearing your search.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -530,8 +539,9 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
           </div>
 
           {filteredEmployers.length === 0 ? (
-            <div className="p-8 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl text-sm text-slate-500">
-              No employers match your filter. Try choosing "All 10 Countries" or clearing your search.
+            <div className="p-8 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl text-sm text-slate-500 space-y-3">
+              <CalmEmptyStateIllustration />
+              <p>No employers match your filter. Try choosing "All 10 Countries" or clearing your search.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -637,8 +647,9 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
           </div>
 
           {filteredExperts.length === 0 ? (
-            <div className="p-8 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl text-sm text-slate-500">
-              No sample legal entries listed here yet. Check the official government regulator in your destination country to find licensed lawyers.
+            <div className="p-8 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl text-sm text-slate-500 space-y-3">
+              <CalmEmptyStateIllustration />
+              <p>No sample legal entries listed here yet. Check the official government regulator in your destination country to find licensed lawyers.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -661,8 +672,13 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
                         {exp.accreditationBody}
                       </span>
                     </div>
-                    <h3 className="text-xl font-black text-slate-900 dark:text-white">{exp.name}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-400 font-bold">{exp.title}</p>
+                    <div className="flex items-center gap-3.5">
+                      <LawyerInitialsBadge name={exp.name} />
+                      <div className="min-w-0">
+                        <h3 className="text-xl font-black text-slate-900 dark:text-white truncate">{exp.name}</h3>
+                        <p className="text-sm text-blue-700 dark:text-blue-400 font-bold">{exp.title}</p>
+                      </div>
+                    </div>
                     <p className="text-xs text-slate-500">
                       Confirm license directly on the official regulator website ({exp.licenseNumber}).
                     </p>

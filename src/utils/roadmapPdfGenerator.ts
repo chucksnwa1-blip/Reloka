@@ -141,6 +141,23 @@ export function generatePersonalRoadmapPDF(data: PersonalRoadmapData): Generated
   doc.setFillColor(...TEAL);
   doc.rect(0, 88, pageWidth, 3.5, 'F');
 
+  // Subtle vector geometric accent graphic on right side of cover banner
+  doc.setDrawColor(45, 138, 148);
+  doc.setLineWidth(0.5);
+  doc.circle(pageWidth - 26, 36, 26, 'D');
+  doc.circle(pageWidth - 26, 36, 17, 'D');
+  // Route journey path inside emblem
+  doc.setDrawColor(245, 158, 11);
+  doc.setLineWidth(1.1);
+  doc.line(pageWidth - 46, 46, pageWidth - 28, 34);
+  doc.line(pageWidth - 28, 34, pageWidth - 11, 24);
+  doc.setFillColor(255, 255, 255);
+  doc.circle(pageWidth - 46, 46, 2.2, 'F');
+  doc.setFillColor(94, 234, 212);
+  doc.circle(pageWidth - 28, 34, 2.2, 'F');
+  doc.setFillColor(245, 158, 11);
+  doc.circle(pageWidth - 11, 24, 2.8, 'F');
+
   // Reloka Logo Emblem
   doc.setFillColor(255, 255, 255);
   doc.roundedRect(margin, 20, 14, 14, 3, 3, 'F');
@@ -169,6 +186,11 @@ export function generatePersonalRoadmapPDF(data: PersonalRoadmapData): Generated
   doc.text(safePdfText(`Prepared for ${data.firstName}`), margin, 65);
   doc.setFontSize(10.5);
   doc.text(safePdfText(`Date made: ${data.generatedDate}`), margin, 74);
+
+  // Thin warm gold accent underline under cover subtitle
+  doc.setDrawColor(245, 158, 11);
+  doc.setLineWidth(0.9);
+  doc.line(margin, 79, margin + 42, 79);
 
   // Summary card on cover
   y = 104;

@@ -20,6 +20,20 @@ import { AiSummaryModal } from './AiSummaryModal';
 import { AiSummaryCard } from './AiSummaryCard';
 import { STANDARD_DISCLAIMER } from '../utils/immigrationRulesEngine';
 import { LAST_CHECKED_DATE } from '../data/groundedPathwayRepository';
+import { RouteDestinationVisual, CalmEmptyStateIllustration } from './RelokaIllustrations';
+
+const FLAG_MAP: Record<string, string> = {
+  CAN: '🇨🇦',
+  DEU: '🇩🇪',
+  GBR: '🇬🇧',
+  LUX: '🇱🇺',
+  NLD: '🇳🇱',
+  IRL: '🇮🇪',
+  PRT: '🇵🇹',
+  AUS: '🇦🇺',
+  USA: '🇺🇸',
+  ARE: '🇦🇪'
+};
 
 export interface MobilityNewsArticle {
   id: string;
@@ -536,7 +550,7 @@ export const GlobalMobilityNews: React.FC<GlobalMobilityNewsProps> = ({
 
         {displayedArticles.length === 0 ? (
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-10 text-center space-y-3">
-            <FileText className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto" />
+            <CalmEmptyStateIllustration />
             <h3 className="text-lg font-bold text-slate-900 dark:text-white">
               {viewSavedOnly ? 'No Saved Updates Yet' : 'No Updates Match Your Filter'}
             </h3>
@@ -564,9 +578,15 @@ export const GlobalMobilityNews: React.FC<GlobalMobilityNewsProps> = ({
               return (
                 <div
                   key={article.id}
-                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4"
+                  className="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4"
                 >
                   <div className="space-y-3">
+                    <RouteDestinationVisual
+                      countryCode={article.countryCode}
+                      flagEmoji={FLAG_MAP[article.countryCode] || '🌐'}
+                      countryName={article.countryName}
+                      heightClass="h-24"
+                    />
                     {/* Top Row */}
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">

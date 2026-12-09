@@ -127,9 +127,9 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
 
           {/* Right Controls */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Home Country Selector (Desktop) */}
-            <div className="hidden lg:flex items-center space-x-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3 min-h-[44px] text-sm">
+            <div className="hidden lg:flex items-center space-x-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3 min-h-[44px] text-sm shrink-0">
               <span className="text-base shrink-0">{activeOrigin.flagEmoji}</span>
               <select
                 aria-label="Where are you from?"
@@ -213,7 +213,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onOpenOnboarding}
-              className="min-h-[44px] flex items-center gap-2 bg-[#0f3d5e] hover:bg-[#0c314d] text-white text-sm font-bold px-3 sm:px-4 rounded-xl transition-colors cursor-pointer"
+              className="min-h-[44px] flex items-center gap-2 bg-[#0f3d5e] hover:bg-[#0c314d] text-white text-sm font-bold px-3 sm:px-4 rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <SlidersHorizontal className="w-4 h-4 shrink-0" />
               <span className="hidden sm:inline">{t('header.profile', 'Your Details')}</span>
@@ -227,7 +227,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() => signOut()}
                 title="Sign out"
                 aria-label="Sign out"
-                className="hidden sm:flex min-w-[44px] min-h-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-600 hover:text-rose-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 items-center justify-center cursor-pointer"
+                className="hidden sm:flex min-w-[44px] min-h-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-600 hover:text-rose-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 items-center justify-center cursor-pointer shrink-0"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -235,9 +235,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => setIsAuthModalOpen(true)}
-                className="hidden sm:flex min-h-[44px] items-center gap-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[#0f3d5e] dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-sm font-bold px-3.5 rounded-xl transition-colors cursor-pointer"
+                className="hidden sm:flex min-h-[44px] items-center gap-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[#0f3d5e] dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-sm font-bold px-3.5 rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                <LogIn className="w-4 h-4" />
+                <LogIn className="w-4 h-4 shrink-0" />
                 <span>Sign In</span>
               </button>
             )}

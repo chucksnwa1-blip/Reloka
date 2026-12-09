@@ -221,7 +221,7 @@ function buildMoneyPlanForRoute(
   cachedThresholds?: Record<string, any>
 ): RoadmapMoneyPlan {
   const groundedCountry = INITIAL_GROUNDED_COUNTRY_MAP[route.countryCode];
-  const cachedCountry = cachedThresholds?.[route.countryCode];
+  const cachedCountry = cachedThresholds?.byRoute?.[route.id] || cachedThresholds?.[route.countryCode];
   const groundedPathway =
     groundedCountry?.pathways?.find(
       (p) =>
@@ -233,8 +233,8 @@ function buildMoneyPlanForRoute(
   let totalFeesUSD = 0;
 
   // 1. Visa application fee
-  if (groundedPathway?.fees?.applicationFee) {
-    const feeText = groundedPathway.fees.applicationFee;
+  const feeText = cachedCountry?.applicationFee || groundedPathway?.fees?.applicationFee;
+  if (feeText) {
     const approxCost = route.estimatedCostUSD > 0 ? route.estimatedCostUSD : 0;
     totalFeesUSD += approxCost;
     items.push({
@@ -386,7 +386,7 @@ export function buildPersonalRoadmap(params: {
   const toRouteSummary = (p: VisaPathway): RoadmapRouteSummary => {
     const journey = allJourneyRoutes.find((j) => j.pathwayId === p.id);
     const guideStatus = journey?.guideStatus || 'COMING_SOON';
-    const cachedCountry = cachedThresholds?.[p.countryCode];
+    const cachedCountry = cachedThresholds?.byRoute?.[p.id] || cachedThresholds?.[p.countryCode];
     const verifiedDate =
       guideStatus === 'COMING_SOON'
         ? null
