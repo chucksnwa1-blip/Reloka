@@ -6,6 +6,7 @@ import {
   getDocs, 
   query, 
   where, 
+  limit,
   updateDoc, 
   deleteDoc,
   serverTimestamp,
@@ -40,7 +41,11 @@ export interface FirestoreErrorInfo {
   };
 }
 
-export function withTimeout<T>(promise: Promise<T>, timeoutMs = 4500, fallbackValue: T): Promise<T> {
+function isBrowserOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+export function withTimeout<T>(promise: Promise<T>, timeoutMs = 6000, fallbackValue: T): Promise<T> {
   return Promise.race([
     promise,
     new Promise<T>((resolve) => setTimeout(() => resolve(fallbackValue), timeoutMs))
@@ -87,6 +92,7 @@ export async function saveUserProfileToFirestore(userId: string, profile: Reloca
 }
 
 export async function getUserProfileFromFirestore(userId: string): Promise<RelocationProfile | null> {
+  if (isBrowserOffline()) return null;
   const path = `userProfiles/${userId}`;
   try {
     return await withTimeout(
@@ -98,7 +104,7 @@ export async function getUserProfileFromFirestore(userId: string): Promise<Reloc
         }
         return null;
       })(),
-      4000,
+      6000,
       null
     );
   } catch (error) {
@@ -126,11 +132,12 @@ export async function saveDocumentToFirestore(userId: string, document: Document
 }
 
 export async function getUserDocumentsFromFirestore(userId: string): Promise<DocumentRecord[]> {
+  if (isBrowserOffline()) return [];
   const path = 'documents';
   try {
     return await withTimeout(
       (async () => {
-        const q = query(collection(db, 'documents'), where('userId', '==', userId));
+        const q = query(collection(db, 'documents'), where('userId', '==', userId), limit(50));
         const snapshot = await getDocs(q);
         const list: DocumentRecord[] = [];
         snapshot.forEach(docSnap => {
@@ -138,7 +145,7 @@ export async function getUserDocumentsFromFirestore(userId: string): Promise<Doc
         });
         return list;
       })(),
-      4000,
+      6000,
       []
     );
   } catch (error) {
@@ -166,11 +173,12 @@ export async function saveEscrowContractToFirestore(userId: string, contract: Es
 }
 
 export async function getUserEscrowContractsFromFirestore(userId: string): Promise<EscrowContract[]> {
+  if (isBrowserOffline()) return [];
   const path = 'escrowContracts';
   try {
     return await withTimeout(
       (async () => {
-        const q = query(collection(db, 'escrowContracts'), where('userId', '==', userId));
+        const q = query(collection(db, 'escrowContracts'), where('userId', '==', userId), limit(50));
         const snapshot = await getDocs(q);
         const list: EscrowContract[] = [];
         snapshot.forEach(docSnap => {
@@ -178,7 +186,7 @@ export async function getUserEscrowContractsFromFirestore(userId: string): Promi
         });
         return list;
       })(),
-      4000,
+      6000,
       []
     );
   } catch (error) {
@@ -205,6 +213,7 @@ export async function saveSettlementChecklistToFirestore(userId: string, complet
 }
 
 export async function getSettlementChecklistFromFirestore(userId: string): Promise<Record<string, boolean> | null> {
+  if (isBrowserOffline()) return null;
   const path = `settlementChecklists/${userId}`;
   try {
     return await withTimeout(
@@ -216,7 +225,7 @@ export async function getSettlementChecklistFromFirestore(userId: string): Promi
         }
         return null;
       })(),
-      4000,
+      6000,
       null
     );
   } catch (error) {
@@ -272,19 +281,20 @@ export async function saveAttorneyApplicationToFirestore(application: AttorneyAp
 }
 
 export async function getAttorneyApplicationsFromFirestore(): Promise<AttorneyApplication[]> {
+  if (isBrowserOffline()) return [];
   const path = 'attorneyApplications';
   try {
     return await withTimeout(
       (async () => {
-        const coll = collection(db, 'attorneyApplications');
-        const snapshot = await getDocs(coll);
+        const q = query(collection(db, 'attorneyApplications'), limit(50));
+        const snapshot = await getDocs(q);
         const list: AttorneyApplication[] = [];
         snapshot.forEach(docSnap => {
           list.push(docSnap.data() as AttorneyApplication);
         });
         return list;
       })(),
-      4000,
+      6000,
       []
     );
   } catch (error) {
@@ -336,19 +346,20 @@ export async function saveUniversityApplicationToFirestore(application: any): Pr
 }
 
 export async function getUniversityApplicationsFromFirestore(): Promise<any[]> {
+  if (isBrowserOffline()) return [];
   const path = 'universityApplications';
   try {
     return await withTimeout(
       (async () => {
-        const coll = collection(db, 'universityApplications');
-        const snapshot = await getDocs(coll);
+        const q = query(collection(db, 'universityApplications'), limit(50));
+        const snapshot = await getDocs(q);
         const list: any[] = [];
         snapshot.forEach(docSnap => {
           list.push(docSnap.data());
         });
         return list;
       })(),
-      4000,
+      6000,
       []
     );
   } catch (error) {
@@ -400,19 +411,20 @@ export async function saveEmployerApplicationToFirestore(application: any): Prom
 }
 
 export async function getEmployerApplicationsFromFirestore(): Promise<any[]> {
+  if (isBrowserOffline()) return [];
   const path = 'employerApplications';
   try {
     return await withTimeout(
       (async () => {
-        const coll = collection(db, 'employerApplications');
-        const snapshot = await getDocs(coll);
+        const q = query(collection(db, 'employerApplications'), limit(50));
+        const snapshot = await getDocs(q);
         const list: any[] = [];
         snapshot.forEach(docSnap => {
           list.push(docSnap.data());
         });
         return list;
       })(),
-      4000,
+      6000,
       []
     );
   } catch (error) {

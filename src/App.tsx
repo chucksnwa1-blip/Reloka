@@ -71,7 +71,7 @@ import {
 } from './types';
 
 export default function App() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -163,8 +163,12 @@ export default function App() {
     [evaluatedPathways]
   );
 
-  // Load partner applications from Firestore
+  // Load partner applications from Firestore after auth settles
   useEffect(() => {
+    if (authLoading) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+
+    let active = true;
     async function loadApplications() {
       try {
         const [cloudAttorneys, cloudUnis, cloudEmps] = await Promise.all([
@@ -172,21 +176,28 @@ export default function App() {
           getUniversityApplicationsFromFirestore(),
           getEmployerApplicationsFromFirestore()
         ]);
-
+        if (!active) return;
         if (cloudAttorneys?.length) setAttorneyApplications(cloudAttorneys);
         if (cloudUnis?.length) setUniversityApplications(cloudUnis);
         if (cloudEmps?.length) setEmployerApplications(cloudEmps);
       } catch {}
     }
     loadApplications();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [authLoading]);
 
   // Load user data from Firestore on sign-in
   useEffect(() => {
-    if (!user) return;
+    if (authLoading || !user) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+
+    let active = true;
     async function loadCloudData() {
       try {
         const cloudProfile = await getUserProfileFromFirestore(user!.uid);
+        if (!active) return;
         if (cloudProfile) {
           setUserProfile(cloudProfile);
         } else {
@@ -201,13 +212,16 @@ export default function App() {
         }
 
         const cloudDocs = await getUserDocumentsFromFirestore(user!.uid);
-        if (cloudDocs?.length) setDocuments(cloudDocs);
+        if (active && cloudDocs?.length) setDocuments(cloudDocs);
       } catch (err) {
         console.error('Could not load saved profile:', err);
       }
     }
     loadCloudData();
-  }, [user]);
+    return () => {
+      active = false;
+    };
+  }, [authLoading, user]);
 
   const handleSaveProfile = async (updatedProfile: RelocationProfile) => {
     setUserProfile(updatedProfile);
