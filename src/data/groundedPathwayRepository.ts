@@ -162,7 +162,7 @@ export const INITIAL_GROUNDED_COUNTRY_MAP: Record<TargetCountry, CountryGrounded
           passMark: 67,
           maxPossible: 100,
           displayString: '67 / 100 Points (FSW Grid)',
-          notes: 'Separate from your CRS ranking score (out of 1,200) used in invitation rounds.',
+          notes: 'Separate from your CRS ranking score (out of 1,270 under 3 November 2026 Labour Market Integration rules) used in invitation rounds.',
           isConfirmedByOfficialSource: true
         },
         incomeThreshold: null,
@@ -184,7 +184,7 @@ export const INITIAL_GROUNDED_COUNTRY_MAP: Record<TargetCountry, CountryGrounded
           'At least 1 year of paid full-time skilled work (or equal part-time) in TEER 0, 1, 2, or 3',
           'Language test meeting at least CLB 7 in all 4 skills',
           'Education report (ECA) from an approved Canadian group (WES, ICAS, IQAS, CES, or ICES)',
-          'Effective 3 November 2026: valid Canadian job offers no longer need an LMIA (employer approval letter)'
+          'Effective 3 November 2026: no LMIA needed (LMIA gives 0 extra points or priority); Labour Market Integration awards 50, 70, or 100 CRS points for qualifying high-wage job offers (1.3x, 1.5x, or 2x median wage)'
         ],
         sourceUrl: 'https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/eligibility/federal-skilled-workers/six-selection-factors-federal-skilled-workers.html',
         officialDomain: 'canada.ca',

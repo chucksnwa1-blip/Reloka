@@ -63,14 +63,14 @@ const TUTORIAL_DATA: TutorialGuide[] = [
     level: 'Intermediate',
     thumbnailUrl: guideCanadaImg,
     description:
-      'Learn the difference between the two Canada Express Entry scores: first passing the 67/100 Federal Skilled Worker grid, and then getting ranked in the Express Entry pool out of 1,200 CRS points. Also check the $15,263 CAD money requirement.',
+      'Learn the difference between the two Canada Express Entry scores: first passing the 67/100 Federal Skilled Worker grid, and then getting ranked in the Express Entry pool out of 1,270 CRS points (under 3 Nov 2026 rules). Also check the $15,263 CAD money requirement.',
     narrationScript:
-      'To use Canada Express Entry as a Federal Skilled Worker, you first need at least 67 out of 100 points on the selection grid, at least 1 year of skilled work experience, CLB 7 language scores, and $15,263 Canadian dollars in savings for one person. After entering the pool, your separate CRS score out of 1,200 decides whether you receive an invitation.',
+      'To use Canada Express Entry as a Federal Skilled Worker, you first need at least 67 out of 100 points on the selection grid, at least 1 year of skilled work experience, CLB 7 language scores, and $15,263 Canadian dollars in savings for one person. After entering the pool, your separate CRS score out of 1,270 decides whether you receive an invitation.',
     keyTakeaways: [
-      'Two separate scores: 67/100 to qualify, then CRS (pool ranking score) out of 1,200 to get invited',
+      'Two separate scores: 67/100 to qualify, then CRS (pool ranking score) out of 1,270 to get invited',
       '1-person savings minimum is $15,263 CAD (confirmed on canada.ca)',
       'Higher IELTS/TEF scores (CLB 9+) add major bonus points in CRS',
-      'From 3 November 2026, a Canadian job offer no longer needs an LMIA (employer approval letter) to count'
+      'From 3 November 2026, no LMIA is needed (and LMIA adds 0 extra points); qualifying high-wage job offers (1.3x, 1.5x, or 2x median wage) can earn 50, 70, or 100 points under Labour Market Integration'
     ],
     chapters: [
       {
@@ -82,10 +82,10 @@ const TUTORIAL_DATA: TutorialGuide[] = [
       },
       {
         time: '3:00',
-        title: 'Step 2: Understand Your CRS Score (Out of 1,200)',
-        summary: 'How age, Master’s degrees, and CLB 9 language scores raise your CRS rank.',
+        title: 'Step 2: Understand Your CRS Score (Out of 1,270)',
+        summary: 'How age, Master’s degrees, CLB 9 scores, and Labour Market Integration raise your CRS rank.',
         scriptSnippet:
-          'Your CRS score ranks you against everyone else in the Express Entry pool. Reaching CLB 9 in English or adding French scores boosts your points.'
+          'Your CRS score ranks you against everyone else in the Express Entry pool out of 1,270. Reaching CLB 9 in English, adding French, or qualifying under Labour Market Integration boosts your points.'
       },
       {
         time: '6:00',
@@ -105,9 +105,9 @@ const TUTORIAL_DATA: TutorialGuide[] = [
     quizQuestions: [
       {
         question: 'What is the minimum pass mark on the Canada Federal Skilled Worker (FSW) selection grid?',
-        options: ['50 out of 100', '67 out of 100', '450 out of 1,200', '700 out of 1,200'],
+        options: ['50 out of 100', '67 out of 100', '450 out of 1,270', '700 out of 1,270'],
         correctIndex: 1,
-        explanation: 'You must score at least 67 out of 100 points on the FSW selection grid first, separate from your CRS score out of 1,200.'
+        explanation: 'You must score at least 67 out of 100 points on the FSW selection grid first, separate from your CRS score out of 1,270.'
       },
       {
         question: 'How much money must 1 single person show for Canada Express Entry (FSW)?',
@@ -121,7 +121,7 @@ const TUTORIAL_DATA: TutorialGuide[] = [
         name: 'Canada_Express_Entry_Checklist.txt',
         type: 'Plain Text Checklist',
         content:
-          'CANADA EXPRESS ENTRY SIMPLE CHECKLIST\nSource: https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry.html\n\n1. Pass FSW 100-point grid: 67/100 minimum.\n2. Language test: At least CLB 7 in all 4 skills (IELTS 6.0 each).\n3. Education Credential Assessment (ECA), e.g., WES.\n4. Work history: At least 1 continuous year of skilled full-time work.\n5. Savings for 1 person: $15,263 CAD.\n6. Check your separate CRS score out of 1,200 for recent draw rounds.\n'
+          'CANADA EXPRESS ENTRY SIMPLE CHECKLIST\nSource: https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry.html\n\n1. Pass FSW 100-point grid: 67/100 minimum.\n2. Language test: At least CLB 7 in all 4 skills (IELTS 6.0 each).\n3. Education Credential Assessment (ECA), e.g., WES.\n4. Work history: At least 1 continuous year of skilled full-time work.\n5. Savings for 1 person: $15,263 CAD.\n6. Check your separate CRS score out of 1,270 for recent draw rounds.\n'
       }
     ]
   },

@@ -19,7 +19,8 @@ import {
   SponsoringEmployer,
   ImmigrationExpert,
   TargetCountry,
-  AiSummaryResult
+  AiSummaryResult,
+  ListingVerificationInfo
 } from '../types';
 import { SponsoringApplicationModal } from './SponsoringApplicationModal';
 import { AiSummaryCard } from './AiSummaryCard';
@@ -101,10 +102,21 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
   const [selectedUniChecklist, setSelectedUniChecklist] = useState<UniversityInstitution | null>(null);
   const [selectedLawyerNotice, setSelectedLawyerNotice] = useState<ImmigrationExpert | null>(null);
 
+  const [showExampleListings, setShowExampleListings] = useState<boolean>(false);
   const [directorySummary, setDirectorySummary] = useState<AiSummaryResult | null>(null);
   const [isGeneratingSummary, setIsGeneratingSummary] = useState<boolean>(false);
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const [isSummaryModalOpen, setIsSummaryModalOpen] = useState<boolean>(false);
+
+  const isStrictlyVerified = (v?: ListingVerificationInfo) =>
+    Boolean(
+      v?.isVerified &&
+        v?.verifiedDate &&
+        v?.verificationSourceName &&
+        v?.verificationSourceUrl &&
+        (v?.officialRegisterUrl || v?.verificationSourceUrl) &&
+        v?.registerIdOrNumber
+    );
 
   React.useEffect(() => {
     setDirectorySummary(null);
@@ -117,7 +129,7 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
     }
   }, [initialCountryFilter]);
 
-  const filteredUniversities = universities.filter((u) => {
+  const matchingUniversities = universities.filter((u) => {
     const matchCountry = activeCountry === 'ALL' || u.country === activeCountry;
     const matchSearch =
       u.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -127,7 +139,12 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
     return matchCountry && matchSearch;
   });
 
-  const filteredEmployers = employers.filter((e) => {
+  const verifiedUniversities = matchingUniversities.filter(
+    (u) => !u.isSampleExample && isStrictlyVerified(u.verification)
+  );
+  const exampleUniversities = matchingUniversities.filter((u) => Boolean(u.isSampleExample));
+
+  const matchingEmployers = employers.filter((e) => {
     const matchCountry = activeCountry === 'ALL' || e.country === activeCountry;
     const matchSearch =
       e.companyName.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -138,13 +155,17 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
     return matchCountry && matchSearch;
   });
 
-  const filteredExperts = experts.filter((ex) => {
+  const verifiedEmployers = matchingEmployers.filter(
+    (e) => !e.isSampleExample && isStrictlyVerified(e.verification)
+  );
+  const exampleEmployers = matchingEmployers.filter((e) => Boolean(e.isSampleExample));
+
+  const matchingExperts = experts.filter((ex) => {
     const matchCountry =
       activeCountry === 'ALL' || ex.countryFocus.includes(activeCountry as TargetCountry);
     const matchExpertise =
       selectedExpertise === 'ALL' ||
-      ex.specialties.some((s) => s.toLowerCase().includes(selectedExpertise.toLowerCase())) ||
-      ex.escrowServicesOffered.some((s) => s.toLowerCase().includes(selectedExpertise.toLowerCase()));
+      ex.specialties.some((s) => s.toLowerCase().includes(selectedExpertise.toLowerCase()));
     const matchSearch =
       ex.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       ex.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -153,6 +174,21 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
       ex.specialties.some((s) => s.toLowerCase().includes(searchQuery.toLowerCase()));
     return matchCountry && matchExpertise && matchSearch;
   });
+
+  const verifiedExperts = matchingExperts.filter(
+    (ex) => !ex.isSampleExample && isStrictlyVerified(ex.verification)
+  );
+  const exampleExperts = matchingExperts.filter((ex) => Boolean(ex.isSampleExample));
+
+  const filteredUniversities = showExampleListings
+    ? [...verifiedUniversities, ...exampleUniversities]
+    : verifiedUniversities;
+  const filteredEmployers = showExampleListings
+    ? [...verifiedEmployers, ...exampleEmployers]
+    : verifiedEmployers;
+  const filteredExperts = showExampleListings
+    ? [...verifiedExperts, ...exampleExperts]
+    : verifiedExperts;
 
   const activeItems =
     subTab === 'UNIVERSITIES'
@@ -165,8 +201,15 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
     subTab === 'UNIVERSITIES'
       ? 'Schools & Universities'
       : subTab === 'EMPLOYERS'
-      ? 'Sample Sponsor Employers'
+      ? 'Sponsor Employers'
       : 'Legal Counsel Directory';
+
+  const officialRegistersToShow =
+    activeCountry === 'ALL'
+      ? Object.values(OFFICIAL_REGISTERS_BY_COUNTRY)
+      : OFFICIAL_REGISTERS_BY_COUNTRY[activeCountry as TargetCountry]
+      ? [OFFICIAL_REGISTERS_BY_COUNTRY[activeCountry as TargetCountry]]
+      : Object.values(OFFICIAL_REGISTERS_BY_COUNTRY);
 
   const handleGenerateDirectorySummary = async () => {
     setIsGeneratingSummary(true);
@@ -225,14 +268,23 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
   return (
     <div className="space-y-6 py-4 sm:py-6">
       {/* Notice Banner */}
-      <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-start space-x-3 text-sm text-amber-900 dark:text-amber-200">
-        <Info className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-        <div>
-          <p className="font-bold">Sample Directory & Preview (Direct booking coming soon)</p>
-          <p className="text-xs sm:text-sm mt-0.5 leading-relaxed">
-            Listings below are sample examples to help you explore options across our 10 supported countries. Always check school accreditation, employer sponsor lists, and lawyer licenses directly on official government websites.
-          </p>
+      <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-blue-950 dark:text-blue-100">
+        <div className="flex items-start space-x-3">
+          <Info className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-bold">Official Registers First — Only Verified Listings Shown</p>
+            <p className="text-xs sm:text-sm mt-0.5 leading-relaxed">
+              Reloka does not recommend or endorse any school, employer, or lawyer unless they are checked against an official government register with a link and check date. Use the official government register links below to check any organization directly.
+            </p>
+          </div>
         </div>
+        <button
+          type="button"
+          onClick={() => setShowExampleListings((prev) => !prev)}
+          className="min-h-[44px] px-4 py-2 rounded-xl border border-blue-300 dark:border-blue-700 bg-white dark:bg-slate-900 text-blue-800 dark:text-blue-200 font-bold text-xs sm:text-sm shrink-0 cursor-pointer"
+        >
+          {showExampleListings ? 'Hide example format' : 'Show example format'}
+        </button>
       </div>
 
       {/* Header & Controls */}
@@ -240,10 +292,10 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
         <div>
           <h2 className="text-2xl font-black text-slate-900 dark:text-white flex items-center space-x-2">
             <Building2 className="w-6 h-6 text-blue-600 dark:text-blue-400 shrink-0" />
-            <span>Schools, Employers & Lawyers</span>
+            <span>Schools, Employers &amp; Lawyers</span>
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
-            Explore sample universities, visa-sponsoring employers, and legal practitioners across all 10 countries.
+            Official government lists and verified listings across all 10 supported countries.
           </p>
         </div>
 
@@ -252,7 +304,7 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
           {[
             { id: 'UNIVERSITIES', label: 'Schools', icon: GraduationCap, count: filteredUniversities.length },
             { id: 'EMPLOYERS', label: 'Employers', icon: Briefcase, count: filteredEmployers.length },
-            { id: 'LAWYERS', label: 'Lawyers (Preview)', icon: Scale, count: filteredExperts.length }
+            { id: 'LAWYERS', label: 'Lawyers', icon: Scale, count: filteredExperts.length }
           ].map((tab) => {
             const Icon = tab.icon;
             const active = subTab === tab.id;
@@ -398,15 +450,11 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
               <UniversityCampusIllustration />
               <div className="space-y-1.5 max-w-xl">
-                <span className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-200 text-xs font-bold border border-blue-400/30">
-                  <GraduationCap className="w-3.5 h-3.5" />
-                  <span>For Schools & Colleges (Preview)</span>
-                </span>
                 <h3 className="text-base sm:text-lg font-black text-white">
                   Represent a recognized university or college?
                 </h3>
                 <p className="text-sm text-slate-300 leading-relaxed">
-                  Preview our school partner form (live review and listing publishing coming soon).
+                  Applications are reviewed by Reloka before anything is shown.
                 </p>
               </div>
             </div>
@@ -418,15 +466,36 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
                 className="min-h-[44px] px-5 py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm flex items-center space-x-2 shrink-0 cursor-pointer"
               >
                 <GraduationCap className="w-4 h-4" />
-                <span>Preview School Form</span>
+                <span>Apply as a School</span>
               </button>
             )}
           </div>
 
           {filteredUniversities.length === 0 ? (
-            <div className="p-8 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl text-sm text-slate-500 space-y-3">
-              <CalmEmptyStateIllustration />
-              <p>No schools match your filter. Try choosing "All 10 Countries" or clearing your search.</p>
+            <div className="p-6 sm:p-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl space-y-5">
+              <div className="text-center space-y-2 max-w-xl mx-auto">
+                <CalmEmptyStateIllustration />
+                <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                  No verified school listings added yet
+                </h3>
+                <p className="text-sm text-slate-600 dark:text-slate-300">
+                  We only show schools after checking their official study sponsor number. Check accredited schools directly on official government lists below:
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {officialRegistersToShow.map((reg) => (
+                  <a
+                    key={reg.countryCode}
+                    href={reg.schoolRegisterUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[44px] p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 hover:border-blue-400 flex items-center justify-between gap-2 text-sm font-bold text-blue-700 dark:text-blue-400"
+                  >
+                    <span>{reg.countryName}: {reg.schoolRegisterName}</span>
+                    <ExternalLink className="w-4 h-4 shrink-0" />
+                  </a>
+                ))}
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -435,13 +504,15 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
                   key={uni.id}
                   className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 space-y-4 shadow-sm"
                 >
+                  {uni.isSampleExample && (
+                    <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 text-xs sm:text-sm font-extrabold text-amber-950 dark:text-amber-100">
+                      Example only. Not a real recommendation.
+                    </div>
+                  )}
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
                         {uni.countryName}
-                      </span>
-                      <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg">
-                        Sample Listing
                       </span>
                     </div>
                     <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-2">{uni.name}</h3>
@@ -514,15 +585,11 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
         <div className="space-y-6">
           <div className="p-5 sm:p-6 rounded-3xl bg-slate-900 border border-slate-800 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg">
             <div className="space-y-1.5 max-w-xl">
-              <span className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 text-xs font-bold border border-emerald-400/30">
-                <Briefcase className="w-3.5 h-3.5" />
-                <span>For Employers (Coming Soon)</span>
-              </span>
               <h3 className="text-base sm:text-lg font-black text-white">
                 Hiring international workers with visa sponsorship?
               </h3>
               <p className="text-sm text-slate-300 leading-relaxed">
-                Direct employer job matching is coming soon. Job seekers should always check official sponsor registers on government websites.
+                Applications are reviewed by Reloka before anything is shown. Job seekers should always check official sponsor registers on government websites.
               </p>
             </div>
 
@@ -533,15 +600,36 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
                 className="min-h-[44px] px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center space-x-2 shrink-0 cursor-pointer"
               >
                 <Briefcase className="w-4 h-4" />
-                <span>Preview Employer Form</span>
+                <span>Apply as an Employer</span>
               </button>
             )}
           </div>
 
           {filteredEmployers.length === 0 ? (
-            <div className="p-8 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl text-sm text-slate-500 space-y-3">
-              <CalmEmptyStateIllustration />
-              <p>No employers match your filter. Try choosing "All 10 Countries" or clearing your search.</p>
+            <div className="p-6 sm:p-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl space-y-5">
+              <div className="text-center space-y-2 max-w-xl mx-auto">
+                <CalmEmptyStateIllustration />
+                <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                  No verified employer listings added yet
+                </h3>
+                <p className="text-sm text-slate-600 dark:text-slate-300">
+                  Check official government sponsor lists directly to verify whether an employer holds a real sponsorship license:
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {officialRegistersToShow.map((reg) => (
+                  <a
+                    key={reg.countryCode}
+                    href={reg.employerRegisterUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[44px] p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 hover:border-blue-400 flex items-center justify-between gap-2 text-sm font-bold text-blue-700 dark:text-blue-400"
+                  >
+                    <span>{reg.countryName}: {reg.employerRegisterName}</span>
+                    <ExternalLink className="w-4 h-4 shrink-0" />
+                  </a>
+                ))}
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -550,11 +638,13 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
                   key={emp.id}
                   className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 space-y-4 shadow-sm"
                 >
+                  {emp.isSampleExample && (
+                    <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 text-xs sm:text-sm font-extrabold text-amber-950 dark:text-amber-100">
+                      Example only. Not a real recommendation.
+                    </div>
+                  )}
                   <div>
-                    <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                      Sample Employer Entry
-                    </span>
-                    <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-2">{emp.companyName}</h3>
+                    <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-1">{emp.companyName}</h3>
                     <p className="text-sm text-slate-500 dark:text-slate-400 flex items-center space-x-1 mt-0.5">
                       <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
                       <span>
@@ -622,15 +712,11 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
         <div className="space-y-6">
           <div className="p-5 sm:p-6 rounded-3xl bg-slate-900 border border-slate-800 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg">
             <div className="space-y-1.5 max-w-xl">
-              <span className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-200 text-xs font-bold border border-blue-400/30">
-                <Scale className="w-3.5 h-3.5" />
-                <span>Legal Directory — Coming Soon</span>
-              </span>
               <h3 className="text-base sm:text-lg font-black text-white">
                 Licensed immigration lawyer or consultant?
               </h3>
               <p className="text-sm text-slate-300 leading-relaxed">
-                Live lawyer verification and booking are coming soon. Always check any representative’s license on the official regulator register (such as CICC in Canada or OISC/SRA in the UK) before paying anyone.
+                Applications are reviewed by Reloka before anything is shown. Always check any representative’s license on the official regulator register (such as CICC in Canada or SRA / OISC in the UK) before paying anyone.
               </p>
             </div>
 
@@ -641,15 +727,36 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
                 className="min-h-[44px] px-5 py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm flex items-center space-x-2 shrink-0 cursor-pointer"
               >
                 <Scale className="w-4 h-4" />
-                <span>Preview Lawyer Form</span>
+                <span>Apply as a Lawyer</span>
               </button>
             )}
           </div>
 
           {filteredExperts.length === 0 ? (
-            <div className="p-8 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl text-sm text-slate-500 space-y-3">
-              <CalmEmptyStateIllustration />
-              <p>No sample legal entries listed here yet. Check the official government regulator in your destination country to find licensed lawyers.</p>
+            <div className="p-6 sm:p-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl space-y-5">
+              <div className="text-center space-y-2 max-w-xl mx-auto">
+                <CalmEmptyStateIllustration />
+                <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                  No verified legal professionals added yet
+                </h3>
+                <p className="text-sm text-slate-600 dark:text-slate-300">
+                  We only list immigration lawyers after checking their license number on the official regulator register. Check official lawyer registers directly below:
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {officialRegistersToShow.map((reg) => (
+                  <a
+                    key={reg.countryCode}
+                    href={reg.lawyerRegisterUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[44px] p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 hover:border-blue-400 flex items-center justify-between gap-2 text-sm font-bold text-blue-700 dark:text-blue-400"
+                  >
+                    <span>{reg.countryName}: {reg.lawyerRegisterName}</span>
+                    <ExternalLink className="w-4 h-4 shrink-0" />
+                  </a>
+                ))}
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -659,6 +766,11 @@ export const AccreditedDirectory: React.FC<AccreditedDirectoryProps> = ({
                   className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 space-y-4 shadow-sm flex flex-col justify-between"
                 >
                   <div className="space-y-3">
+                    {exp.isSampleExample && (
+                      <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 text-xs sm:text-sm font-extrabold text-amber-950 dark:text-amber-100">
+                        Example only. Not a real recommendation.
+                      </div>
+                    )}
                     <div className="flex flex-wrap items-center gap-1.5">
                       {exp.countryFocus.map((c) => (
                         <span

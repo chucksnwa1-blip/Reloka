@@ -8,9 +8,7 @@ import {
   Square,
   ExternalLink,
   MapPin,
-  HeartHandshake,
-  AlertCircle,
-  Info
+  AlertCircle
 } from 'lucide-react';
 import { SettlementGuideItem } from '../types';
 import { useAuth } from '../AuthContext';
@@ -187,31 +185,7 @@ export const SettlementConcierge: React.FC<SettlementConciergeProps> = ({
         })}
       </div>
 
-      {/* Mentor Matching Coming Soon Notice */}
-      <div className="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="flex items-start space-x-3">
-          <div className="w-10 h-10 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0">
-            <HeartHandshake className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h4 className="font-bold text-slate-900 dark:text-white text-base">
-                Local Mentor Matching
-              </h4>
-              <span className="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-200 text-xs font-bold">
-                Coming soon
-              </span>
-            </div>
-            <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
-              We are building a way to connect safely with real newcomers who have already settled in your destination city. This feature is not open yet.
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center space-x-1.5 text-xs text-slate-500 shrink-0">
-          <Info className="w-4 h-4" />
-          <span>No fake profiles shown</span>
-        </div>
-      </div>
+      {/* Coming later: Local Mentor / Expat Buddy Matching hidden until verified */}
 
       {/* Disclaimer */}
       <div className="p-4 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-start space-x-2.5 text-sm text-slate-700 dark:text-slate-300">

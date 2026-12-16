@@ -20,7 +20,8 @@ import {
   Mail,
   Menu,
   X,
-  FileDown
+  FileDown,
+  Shield
 } from 'lucide-react';
 import { RelocationProfile } from '../types';
 import {
@@ -43,6 +44,9 @@ interface NavbarProps {
   onUpdateOriginCountry?: (originCode: string) => void;
   selectedCountryFilter: string;
   setSelectedCountryFilter: (country: string) => void;
+  onOpenAccountData?: () => void;
+  onOpenPrivacy?: () => void;
+  onOpenTerms?: () => void;
 }
 
 const DESTINATION_COUNTRIES = [
@@ -68,7 +72,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenOnboarding,
   onUpdateOriginCountry,
   selectedCountryFilter,
-  setSelectedCountryFilter
+  setSelectedCountryFilter,
+  onOpenAccountData,
+  onOpenPrivacy,
+  onOpenTerms
 }) => {
   const { theme, toggleTheme } = useTheme();
   const { t } = useLanguage();
@@ -220,17 +227,30 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="sm:hidden">Details</span>
             </button>
 
-            {/* Sign In / Out (Desktop) */}
+            {/* Sign In / My Data / Out (Desktop) */}
             {user ? (
-              <button
-                type="button"
-                onClick={() => signOut()}
-                title="Sign out"
-                aria-label="Sign out"
-                className="hidden sm:flex min-w-[44px] min-h-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-600 hover:text-rose-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 items-center justify-center cursor-pointer shrink-0"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
+              <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+                {onOpenAccountData && (
+                  <button
+                    type="button"
+                    onClick={onOpenAccountData}
+                    title="My Account & Data"
+                    className="min-h-[44px] flex items-center gap-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-3 text-xs font-bold cursor-pointer whitespace-nowrap"
+                  >
+                    <Shield className="w-4 h-4 shrink-0" />
+                    <span>My Data</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => signOut()}
+                  title="Sign out"
+                  aria-label="Sign out"
+                  className="min-w-[44px] min-h-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-600 hover:text-rose-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer shrink-0"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
             ) : (
               <button
                 type="button"
@@ -356,17 +376,32 @@ export const Navbar: React.FC<NavbarProps> = ({
             <LanguageSwitcher />
             <PWAInstallButton />
             {user ? (
-              <button
-                type="button"
-                onClick={() => {
-                  signOut();
-                  setIsMobileMenuOpen(false);
-                }}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold text-sm flex items-center gap-2 cursor-pointer"
-              >
-                <LogOut className="w-4 h-4" />
-                <span>Sign Out</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {onOpenAccountData && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      onOpenAccountData();
+                    }}
+                    className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold text-sm flex items-center gap-2 cursor-pointer"
+                  >
+                    <Shield className="w-4 h-4" />
+                    <span>My Data</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    signOut();
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold text-sm flex items-center gap-2 cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
             ) : (
               <button
                 type="button"
@@ -384,7 +419,12 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       )}
 
-      <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        onOpenPrivacy={onOpenPrivacy}
+        onOpenTerms={onOpenTerms}
+      />
     </header>
   );
 };

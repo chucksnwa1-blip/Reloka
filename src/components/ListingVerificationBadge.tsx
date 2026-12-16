@@ -48,7 +48,9 @@ export const ListingVerificationBadge: React.FC<ListingVerificationBadgeProps> =
     verification?.isVerified &&
       verification?.verifiedDate &&
       verification?.verificationSourceName &&
-      verification?.verificationSourceUrl
+      verification?.verificationSourceUrl &&
+      (verification?.officialRegisterUrl || verification?.verificationSourceUrl) &&
+      verification?.registerIdOrNumber
   );
 
   const handleSubmitProblem = async (e: React.FormEvent) => {
@@ -83,14 +85,15 @@ export const ListingVerificationBadge: React.FC<ListingVerificationBadgeProps> =
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
         {isStrictlyVerified ? (
           <a
-            href={verification!.verificationSourceUrl}
+            href={verification!.officialRegisterUrl || verification!.verificationSourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="min-h-[36px] px-3 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 hover:underline"
+            className="min-h-[44px] px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 hover:underline"
           >
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>
-              Verified on {verification!.verifiedDate} using {verification!.verificationSourceName}
+              Verified on {verification!.verifiedDate} ({verification!.verificationSourceName}
+              {verification!.registerIdOrNumber ? ` • ID: ${verification!.registerIdOrNumber}` : ''})
             </span>
             <ExternalLink className="w-3.5 h-3.5 shrink-0" />
           </a>
@@ -105,7 +108,7 @@ export const ListingVerificationBadge: React.FC<ListingVerificationBadgeProps> =
               href={registerUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[36px] text-xs sm:text-sm font-bold text-blue-700 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
+              className="min-h-[44px] text-xs sm:text-sm font-bold text-blue-700 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
             >
               <span>Check {registerName}</span>
               <ExternalLink className="w-3.5 h-3.5 shrink-0" />

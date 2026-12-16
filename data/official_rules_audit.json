@@ -21,7 +21,7 @@
         "At least 1 year of paid full-time skilled work (or equal part-time) in TEER 0, 1, 2, or 3",
         "Language test meeting at least CLB 7 in all 4 skills",
         "Education report (ECA) from an approved Canadian group (WES, ICAS, IQAS, CES, or ICES)",
-        "Effective 3 November 2026: valid Canadian job offers no longer need an LMIA (employer approval letter)"
+        "Effective 3 November 2026: CRS pool max is 1,270 (Section A includes Labour Market Integration up to 150 single / 140 spouse); LMIA gives 0 extra points or priority"
       ],
       "sourceUrl": "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/eligibility/federal-skilled-workers/six-selection-factors-federal-skilled-workers.html",
       "secondarySourceUrls": [
@@ -29,10 +29,10 @@
         "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/documents/job-offer.html",
         "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/changes.html"
       ],
-      "lastConfirmedDate": "2026-12-09",
-      "lastAttemptAt": "2026-12-09T18:00:00.000Z",
-      "lastAttemptOutcome": "Confirmed",
-      "lastAttemptNote": "Confirmed on canada.ca including 3 November 2026 LMIA removal rule.",
+      "lastConfirmedDate": "2026-12-15",
+      "lastAttemptAt": "2026-12-15T00:00:00.000Z",
+      "lastAttemptOutcome": "Needs review",
+      "lastAttemptNote": "Updated to 3 November 2026 LMI rules (CRS max 1,270; LMIA gives 0 extra points). Exact CAD dollar amounts for 1.3x, 1.5x, 2x median wage tiers need confirmation on canada.ca.",
       "factStatus": "Confirmed"
     },
     "pw_deu_opportunity_card": {
@@ -400,17 +400,38 @@
       "factStatus": "Confirmed"
     }
   },
-  "pendingReviews": [],
+  "pendingReviews": [
+    {
+      "id": "rev_can_lmi_wages_2026",
+      "routeKey": "pw_can_express_entry",
+      "countryCode": "CAN",
+      "countryName": "Canada",
+      "routeTitle": "Express Entry (Federal Skilled Worker)",
+      "fieldLabel": "Exact CAD wage amounts for 1.3x, 1.5x, 2x tiers",
+      "oldValue": "Not confirmed yet. Please check the official website",
+      "newValue": "Needs review",
+      "oldConfirmedDate": "2026-12-09",
+      "percentChange": null,
+      "officialUrls": [
+        "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/documents/job-offer.html",
+        "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/changes.html"
+      ],
+      "primaryOfficialUrl": "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/documents/job-offer.html",
+      "holdReason": "Exact CAD median-wage amounts vary by province and job code and are not saved in Reloka yet. Marked Needs review until checked on canada.ca.",
+      "detectedAt": "2026-12-15T00:00:00.000Z",
+      "status": "PENDING"
+    }
+  ],
   "changeLog": [],
   "publishedRuleChanges": [],
   "dailySummary": {
     "lastRunAt": null,
-    "lastRunDate": "2026-12-07",
+    "lastRunDate": "2026-12-15",
     "trigger": "INITIAL_SEED",
     "routesChecked": 13,
-    "unchangedConfirmed": 13,
+    "unchangedConfirmed": 12,
     "autoUpdated": 0,
-    "heldForReview": 0,
+    "heldForReview": 1,
     "couldNotCheck": 0
   }
 }

@@ -14,7 +14,8 @@ import {
   Undo2,
   ExternalLink,
   XCircle,
-  Clock
+  Clock,
+  Building2
 } from 'lucide-react';
 
 interface AdminOrderRecord {
@@ -169,6 +170,30 @@ const ADMIN_COUNTRY_OPTIONS = [
   { code: 'ARE', label: 'United Arab Emirates' }
 ];
 
+interface PartnerSubmissionRecord {
+  id: string;
+  partnerType: 'ATTORNEY' | 'UNIVERSITY' | 'EMPLOYER';
+  status: 'PENDING_REVIEW' | 'APPROVED_PUBLISHED' | 'REJECTED';
+  submittedAt: string;
+  approvedAt?: string;
+  rejectedAt?: string;
+  adminNotes?: string;
+  verification?: {
+    officialRegisterUrl?: string;
+    registerIdOrNumber?: string;
+    verifiedDate?: string;
+    verificationSourceName?: string;
+  };
+  payload: Record<string, any>;
+}
+
+interface PartnerVerifyDraft {
+  officialRegisterUrl: string;
+  registerIdOrNumber: string;
+  verifiedDate: string;
+  adminNotes: string;
+}
+
 export const RoadmapAdminPage: React.FC<RoadmapAdminPageProps> = ({ onRulesUpdated }) => {
   const [authStatus, setAuthStatus] = useState<{ requiresSetup: boolean; envConfigured: boolean } | null>(null);
   const [adminToken, setAdminToken] = useState<string | null>(null); // Kept strictly in React memory
@@ -177,7 +202,14 @@ export const RoadmapAdminPage: React.FC<RoadmapAdminPageProps> = ({ onRulesUpdat
   const [authError, setAuthError] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
 
-  const [adminSection, setAdminSection] = useState<'RULES' | 'PAYMENTS'>('RULES');
+  const [adminSection, setAdminSection] = useState<'RULES' | 'PAYMENTS' | 'PARTNERS'>('RULES');
+  const [partnerSubmissions, setPartnerSubmissions] = useState<{
+    universities: PartnerSubmissionRecord[];
+    employers: PartnerSubmissionRecord[];
+    attorneys: PartnerSubmissionRecord[];
+  }>({ universities: [], employers: [], attorneys: [] });
+  const [partnerDrafts, setPartnerDrafts] = useState<Record<string, PartnerVerifyDraft>>({});
+  const [partnerFeedback, setPartnerFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const [orders, setOrders] = useState<AdminOrderRecord[]>([]);
   const [refunds, setRefunds] = useState<AdminRefundRecord[]>([]);
@@ -213,16 +245,19 @@ export const RoadmapAdminPage: React.FC<RoadmapAdminPageProps> = ({ onRulesUpdat
   const fetchAdminData = async (token: string) => {
     setLoadingOrders(true);
     try {
-      const [ordersRes, auditRes] = await Promise.all([
+      const [ordersRes, auditRes, partnersRes] = await Promise.all([
         fetch('/api/roadmap/admin/orders', {
           headers: { Authorization: `Bearer ${token}` }
         }),
         fetch('/api/visa/admin/audit-state', {
           headers: { Authorization: `Bearer ${token}` }
+        }),
+        fetch('/api/admin/partners', {
+          headers: { Authorization: `Bearer ${token}` }
         })
       ]);
 
-      if (ordersRes.status === 401 || auditRes.status === 401) {
+      if (ordersRes.status === 401 || auditRes.status === 401 || partnersRes.status === 401) {
         setAdminToken(null);
         return;
       }
@@ -239,6 +274,15 @@ export const RoadmapAdminPage: React.FC<RoadmapAdminPageProps> = ({ onRulesUpdat
         if (auditJson.thresholds && onRulesUpdated) {
           onRulesUpdated(auditJson.thresholds);
         }
+      }
+
+      const partnersJson = await partnersRes.json();
+      if (partnersJson.success) {
+        setPartnerSubmissions({
+          universities: partnersJson.universities || [],
+          employers: partnersJson.employers || [],
+          attorneys: partnersJson.attorneys || []
+        });
       }
     } finally {
       setLoadingOrders(false);
@@ -607,6 +651,103 @@ export const RoadmapAdminPage: React.FC<RoadmapAdminPageProps> = ({ onRulesUpdat
   const pendingReviewsCount = auditState?.pendingReviews?.length || 0;
   const couldNotCheckCount = auditState?.couldNotCheckRoutes?.length || 0;
   const pendingOrdersCount = orders.filter((o) => o.status === 'PENDING').length;
+  const allPartnerItems: PartnerSubmissionRecord[] = [
+    ...partnerSubmissions.attorneys,
+    ...partnerSubmissions.universities,
+    ...partnerSubmissions.employers
+  ];
+  const pendingPartnersCount = allPartnerItems.filter((p) => p.status === 'PENDING_REVIEW').length;
+
+  const getDraft = (item: PartnerSubmissionRecord): PartnerVerifyDraft => {
+    const existing = partnerDrafts[item.id];
+    if (existing) return existing;
+    const defaultId =
+      item.payload?.licenseNumber ||
+      item.payload?.licenseOrDliNumber ||
+      item.payload?.sponsorLicenseNumber ||
+      '';
+    return {
+      officialRegisterUrl: item.verification?.officialRegisterUrl || '',
+      registerIdOrNumber: item.verification?.registerIdOrNumber || String(defaultId),
+      verifiedDate: item.verification?.verifiedDate || new Date().toISOString().slice(0, 10),
+      adminNotes: item.adminNotes || ''
+    };
+  };
+
+  const updateDraft = (id: string, item: PartnerSubmissionRecord, patch: Partial<PartnerVerifyDraft>) => {
+    const base = getDraft(item);
+    setPartnerDrafts((prev) => ({
+      ...prev,
+      [id]: { ...base, ...patch }
+    }));
+  };
+
+  const handleApprovePartner = async (item: PartnerSubmissionRecord) => {
+    if (!adminToken) return;
+    const draft = getDraft(item);
+    setActionBusyId(item.id);
+    setPartnerFeedback(null);
+    try {
+      const res = await fetch('/api/admin/partners/approve', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`
+        },
+        body: JSON.stringify({
+          partnerType: item.partnerType,
+          applicationId: item.id,
+          officialRegisterUrl: draft.officialRegisterUrl,
+          registerIdOrNumber: draft.registerIdOrNumber,
+          verifiedDate: draft.verifiedDate,
+          adminNotes: draft.adminNotes
+        })
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setPartnerFeedback({ type: 'error', text: json.error || 'Could not approve listing.' });
+        return;
+      }
+      setPartnerFeedback({ type: 'success', text: 'Listing checked and approved for public display.' });
+      await fetchAdminData(adminToken);
+    } catch {
+      setPartnerFeedback({ type: 'error', text: 'Could not reach server right now.' });
+    } finally {
+      setActionBusyId(null);
+    }
+  };
+
+  const handleRejectPartner = async (item: PartnerSubmissionRecord) => {
+    if (!adminToken) return;
+    const draft = getDraft(item);
+    setActionBusyId(item.id);
+    setPartnerFeedback(null);
+    try {
+      const res = await fetch('/api/admin/partners/reject', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`
+        },
+        body: JSON.stringify({
+          partnerType: item.partnerType,
+          applicationId: item.id,
+          adminNotes: draft.adminNotes
+        })
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setPartnerFeedback({ type: 'error', text: json.error || 'Could not reject application.' });
+        return;
+      }
+      setPartnerFeedback({ type: 'success', text: 'Application kept hidden and marked rejected.' });
+      await fetchAdminData(adminToken);
+    } catch {
+      setPartnerFeedback({ type: 'error', text: 'Could not reach server right now.' });
+    } finally {
+      setActionBusyId(null);
+    }
+  };
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-12">
@@ -617,7 +758,7 @@ export const RoadmapAdminPage: React.FC<RoadmapAdminPageProps> = ({ onRulesUpdat
             Reloka Admin Control
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            Official rules auto-updater across all 13 routes & Roadmap payment access codes.
+            Official rules auto-updater across all 13 routes, partner checks & Roadmap codes.
           </p>
         </div>
 
@@ -642,7 +783,7 @@ export const RoadmapAdminPage: React.FC<RoadmapAdminPageProps> = ({ onRulesUpdat
       </div>
 
       {/* Section Switcher */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <button
           type="button"
           onClick={() => setAdminSection('RULES')}
@@ -664,6 +805,31 @@ export const RoadmapAdminPage: React.FC<RoadmapAdminPageProps> = ({ onRulesUpdat
           {(pendingReviewsCount > 0 || couldNotCheckCount > 0) && (
             <span className="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-xs font-extrabold shrink-0">
               {pendingReviewsCount} to review
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setAdminSection('PARTNERS')}
+          className={`min-h-[54px] px-5 py-3 rounded-2xl border text-left flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+            adminSection === 'PARTNERS'
+              ? 'bg-[#0f3d5e] text-white border-[#0f3d5e] shadow-sm'
+              : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-slate-300'
+          }`}
+        >
+          <div className="flex items-center gap-2.5">
+            <Building2 className="w-5 h-5 shrink-0" />
+            <div>
+              <span className="block font-extrabold text-base">Partner Reviews</span>
+              <span className={`text-xs ${adminSection === 'PARTNERS' ? 'text-teal-200' : 'text-slate-500'}`}>
+                Schools, employers & lawyers
+              </span>
+            </div>
+          </div>
+          {pendingPartnersCount > 0 && (
+            <span className="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-xs font-extrabold shrink-0">
+              {pendingPartnersCount} pending
             </span>
           )}
         </button>
@@ -1368,6 +1534,169 @@ export const RoadmapAdminPage: React.FC<RoadmapAdminPageProps> = ({ onRulesUpdat
                     </button>
                   </div>
                 ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+      {/* =================================================================== */}
+      {/* TAB 3: PARTNER APPLICATIONS & OFFICIAL REGISTER CHECKS */}
+      {/* =================================================================== */}
+      {adminSection === 'PARTNERS' && (
+        <div className="space-y-6">
+          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-xs space-y-4">
+            <div>
+              <h2 className="text-lg font-extrabold text-[#0f3d5e] dark:text-white">
+                Submitted Schools, Employers & Lawyers ({allPartnerItems.length})
+              </h2>
+              <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
+                Every application starts hidden. Before approving any listing, enter the official register link, the licence or registration number, and today&apos;s check date. Private contact emails, phone numbers, and bank details are never shown on public pages.
+              </p>
+            </div>
+
+            {partnerFeedback && (
+              <div
+                className={`p-3.5 rounded-2xl border text-sm font-bold ${
+                  partnerFeedback.type === 'success'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+                    : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+                }`}
+              >
+                {partnerFeedback.text}
+              </div>
+            )}
+
+            {allPartnerItems.length === 0 ? (
+              <p className="text-sm text-slate-500 py-4">
+                No partner applications have been submitted yet.
+              </p>
+            ) : (
+              <div className="space-y-4">
+                {allPartnerItems.map((item) => {
+                  const draft = getDraft(item);
+                  const displayName =
+                    item.payload?.institutionName ||
+                    item.payload?.companyName ||
+                    item.payload?.fullName ||
+                    item.id;
+                  const typeLabel =
+                    item.partnerType === 'UNIVERSITY'
+                      ? 'School / University'
+                      : item.partnerType === 'EMPLOYER'
+                      ? 'Sponsor Employer'
+                      : 'Immigration Lawyer';
+
+                  return (
+                    <div
+                      key={item.id}
+                      className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="px-2.5 py-0.5 rounded-md bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-extrabold">
+                            {typeLabel}
+                          </span>
+                          <strong className="text-base text-slate-900 dark:text-white">{displayName}</strong>
+                          <span
+                            className={`px-2.5 py-0.5 rounded-md text-xs font-extrabold ${
+                              item.status === 'APPROVED_PUBLISHED'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : item.status === 'REJECTED'
+                                ? 'bg-rose-100 text-rose-800'
+                                : 'bg-amber-100 text-amber-900'
+                            }`}
+                          >
+                            {item.status}
+                          </span>
+                        </div>
+                        <span className="text-xs text-slate-500">
+                          Sent {new Date(item.submittedAt).toLocaleString()}
+                        </span>
+                      </div>
+
+                      <div className="text-sm text-slate-700 dark:text-slate-300 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <p>
+                          Submitted ID / Licence:{' '}
+                          <strong className="font-mono">
+                            {item.payload?.licenseNumber ||
+                              item.payload?.licenseOrDliNumber ||
+                              item.payload?.sponsorLicenseNumber ||
+                              'None'}
+                          </strong>
+                        </p>
+                        <p>
+                          Contact (Admin Only):{' '}
+                          <strong>{item.payload?.contactEmail || item.payload?.email || 'Not given'}</strong>
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
+                            Official Register Link (Required to Approve)
+                          </label>
+                          <input
+                            type="url"
+                            value={draft.officialRegisterUrl}
+                            onChange={(e) =>
+                              updateDraft(item.id, item, { officialRegisterUrl: e.target.value })
+                            }
+                            placeholder="https://..."
+                            className="w-full min-h-[44px] px-3 py-2 text-base rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
+                            Confirmed Register / Licence Number
+                          </label>
+                          <input
+                            type="text"
+                            value={draft.registerIdOrNumber}
+                            onChange={(e) =>
+                              updateDraft(item.id, item, { registerIdOrNumber: e.target.value })
+                            }
+                            placeholder="Licence or sponsor number"
+                            className="w-full min-h-[44px] px-3 py-2 text-base rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
+                            Date Checked
+                          </label>
+                          <input
+                            type="date"
+                            value={draft.verifiedDate}
+                            onChange={(e) =>
+                              updateDraft(item.id, item, { verifiedDate: e.target.value })
+                            }
+                            className="w-full min-h-[44px] px-3 py-2 text-base rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          disabled={actionBusyId === item.id}
+                          onClick={() => handleApprovePartner(item)}
+                          className="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>{actionBusyId === item.id ? 'Saving...' : 'Verify & Publish'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={actionBusyId === item.id}
+                          onClick={() => handleRejectPartner(item)}
+                          className="min-h-[44px] px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                        >
+                          <XCircle className="w-4 h-4" />
+                          <span>Reject & Keep Hidden</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </section>

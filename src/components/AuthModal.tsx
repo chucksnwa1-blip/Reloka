@@ -16,9 +16,16 @@ import { useAuth } from '../AuthContext';
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onOpenPrivacy?: () => void;
+  onOpenTerms?: () => void;
 }
 
-export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
+export const AuthModal: React.FC<AuthModalProps> = ({
+  isOpen,
+  onClose,
+  onOpenPrivacy,
+  onOpenTerms
+}) => {
   const {
     signInWithGoogle,
     signInWithEmail,
@@ -31,6 +38,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
+  const [signUpConsent, setSignUpConsent] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [copiedHost, setCopiedHost] = useState(false);
 
@@ -48,6 +57,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setLocalError(null);
+    if (mode === 'signup' && !signUpConsent) {
+      setLocalError('Please tick the Privacy Policy box below before creating your account.');
+      return;
+    }
     setLoading(true);
     clearAuthError();
 
@@ -66,6 +80,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
   };
 
   const handleGoogleAuth = async () => {
+    setLocalError(null);
+    if (mode === 'signup' && !signUpConsent) {
+      setLocalError('Please tick the Privacy Policy box below before signing up with Google.');
+      return;
+    }
     setLoading(true);
     clearAuthError();
     try {
@@ -119,11 +138,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
               </p>
             </div>
 
-            {authError && (
+            {(localError || authError) && (
               <div className="mb-4 space-y-2">
                 <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 flex items-start space-x-2 text-rose-700 dark:text-rose-300 text-sm">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span className="leading-relaxed">{authError}</span>
+                  <span className="leading-relaxed">{localError || authError}</span>
                 </div>
 
                 {isUnauthorizedDomain && (
@@ -237,6 +256,45 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                 </div>
               </div>
 
+              {mode === 'signup' && (
+                <label className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-300 cursor-pointer min-h-[44px]">
+                  <input
+                    type="checkbox"
+                    checked={signUpConsent}
+                    onChange={(e) => {
+                      setSignUpConsent(e.target.checked);
+                      if (e.target.checked) setLocalError(null);
+                    }}
+                    className="w-5 h-5 rounded mt-0.5 shrink-0"
+                  />
+                  <span>
+                    I agree to the{' '}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenPrivacy?.();
+                      }}
+                      className="underline font-bold text-blue-700 dark:text-blue-400 cursor-pointer"
+                    >
+                      Privacy Policy
+                    </button>{' '}
+                    and{' '}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenTerms?.();
+                      }}
+                      className="underline font-bold text-blue-700 dark:text-blue-400 cursor-pointer"
+                    >
+                      Terms of Use
+                    </button>{' '}
+                    and understand my documents are stored securely and only visible to me.
+                  </span>
+                </label>
+              )}
+
               <button
                 type="submit"
                 disabled={loading}
@@ -254,6 +312,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                     type="button"
                     onClick={() => {
                       setMode('signup');
+                      setSignUpConsent(false);
+                      setLocalError(null);
                       clearAuthError();
                     }}
                     className="min-h-[44px] px-1 text-blue-600 dark:text-blue-400 font-bold hover:underline cursor-pointer"
@@ -268,6 +328,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                     type="button"
                     onClick={() => {
                       setMode('signin');
+                      setLocalError(null);
                       clearAuthError();
                     }}
                     className="min-h-[44px] px-1 text-blue-600 dark:text-blue-400 font-bold hover:underline cursor-pointer"
@@ -278,8 +339,30 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
               )}
             </div>
 
-            <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 text-center text-xs text-slate-500">
-              You can also use Reloka without an account; your entries stay saved in this browser.
+            <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 text-center text-xs text-slate-500 space-y-2">
+              <p>You can also use Reloka without an account; your entries stay saved in this browser.</p>
+              <div className="flex justify-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenPrivacy?.();
+                  }}
+                  className="underline hover:text-slate-700 dark:hover:text-slate-300 cursor-pointer"
+                >
+                  Privacy Policy (Draft)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenTerms?.();
+                  }}
+                  className="underline hover:text-slate-700 dark:hover:text-slate-300 cursor-pointer"
+                >
+                  Terms of Use (Draft)
+                </button>
+              </div>
             </div>
           </motion.div>
         </motion.div>

@@ -6,7 +6,8 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signOut as firebaseSignOut,
-  updateProfile
+  updateProfile,
+  deleteUser
 } from 'firebase/auth';
 import { auth, googleProvider } from './firebase';
 
@@ -17,6 +18,7 @@ interface AuthContextType {
   signInWithEmail: (email: string, pass: string) => Promise<void>;
   signUpWithEmail: (email: string, pass: string, name?: string) => Promise<void>;
   signOut: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
   authError: string | null;
   clearAuthError: () => void;
 }
@@ -110,6 +112,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const deleteAccount = async () => {
+    if (!auth.currentUser) return;
+    try {
+      setAuthError(null);
+      await deleteUser(auth.currentUser);
+      setUser(null);
+    } catch (err: any) {
+      const code = err?.code || '';
+      if (code === 'auth/requires-recent-login') {
+        const msg =
+          'For your security, please sign out and sign back in, then try deleting your account again.';
+        setAuthError(msg);
+        throw new Error(msg);
+      }
+      const msg = err?.message || 'Could not delete your account right now. Please try again.';
+      setAuthError(msg);
+      throw new Error(msg);
+    }
+  };
+
   const clearAuthError = () => setAuthError(null);
 
   return (
@@ -121,6 +143,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signInWithEmail,
         signUpWithEmail,
         signOut,
+        deleteAccount,
         authError,
         clearAuthError,
       }}

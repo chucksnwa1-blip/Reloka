@@ -431,8 +431,10 @@ export interface CRSInput {
     speaking: number;
   };
   canadianWorkExperienceYears: number;
+  hasHighWageCanadianWorkBonus?: boolean;
   foreignWorkExperienceYears: number;
   hasCertificateOfQualificationTrade?: boolean;
+  jobOfferWageTier?: 'UNCONFIRMED' | 'BELOW_1_3X' | 'TIER_1_3X' | 'TIER_1_5X' | 'TIER_2X';
   spouseFactors?: {
     highestEducation:
       | 'PHD'
@@ -453,8 +455,6 @@ export interface CRSInput {
   };
   additionalPoints: {
     hasProvincialNominationPNP?: boolean;
-    hasValidJobOfferNOC00?: boolean;
-    hasValidJobOfferOtherTEER?: boolean;
     canadianStudyCredentials?: 'ONE_OR_TWO_YEAR' | 'THREE_YEAR_OR_MORE_OR_MASTERS_PHD' | 'NONE';
     siblingInCanadaCitizenOrPR?: boolean;
     frenchProficiencyNCLC7Plus?: boolean;
@@ -463,6 +463,7 @@ export interface CRSInput {
 
 export interface CRSResult {
   totalCRS: number;
+  maxPossibleCRS: 1270;
   sectionA_CoreHumanCapital: {
     total: number;
     maxPossible: number;
@@ -471,6 +472,14 @@ export interface CRSResult {
     firstLanguagePoints: number;
     secondLanguagePoints: number;
     canadianWorkPoints: number;
+    labourMarketIntegration: {
+      total: number;
+      maxPossible: number;
+      optionA_CanadianWork: number;
+      optionB_JobOfferWithoutLMIA: number;
+      usedOption: 'CANADIAN_WORK' | 'JOB_OFFER' | 'NONE';
+      wageTierUnconfirmed: boolean;
+    };
   };
   sectionB_SpouseFactors: {
     total: number;
@@ -492,7 +501,6 @@ export interface CRSResult {
     total: number;
     maxPossible: number;
     provincialNomination: number;
-    arrangedEmployment: number;
     canadianStudy: number;
     frenchAbility: number;
     siblingInCanada: number;
@@ -501,7 +509,8 @@ export interface CRSResult {
 }
 
 /**
- * 2. Canada Comprehensive Ranking System (CRS) 1,200-Point Score
+ * 2. Canada Comprehensive Ranking System (CRS) 1,270-Point Score (Effective 3 November 2026)
+ *    LMIA gives 0 extra points; Section D arrangedEmployment removed; replaced by Section A Labour Market Integration (max 150 single / 140 spouse).
  */
 export function calculateCRSScore(input: CRSInput): CRSResult {
   const withSpouse = input.hasSpouse;
@@ -602,8 +611,47 @@ export function calculateCRSScore(input: CRSInput): CRSResult {
     else if (canExp >= 1) canadianWorkPoints = 35;
   }
 
-  const maxSectionA = withSpouse ? 460 : 500;
-  const sectionA_Total = Math.min(maxSectionA, agePoints + educationPoints + firstLanguagePoints + secondLanguagePoints + canadianWorkPoints);
+  // Section A: Labour Market Integration (LMI) — effective 3 Nov 2026 (max 150 single / 140 spouse)
+  const maxLMI = withSpouse ? 140 : 150;
+  const highWageCanWorkBonus =
+    input.hasHighWageCanadianWorkBonus && canExp >= 1 ? 70 : 0;
+  const optionA_CanadianWork = Math.min(maxLMI, canadianWorkPoints + highWageCanWorkBonus);
+
+  let optionB_JobOfferWithoutLMIA = 0;
+  switch (input.jobOfferWageTier) {
+    case 'TIER_2X':
+      optionB_JobOfferWithoutLMIA = 100;
+      break;
+    case 'TIER_1_5X':
+      optionB_JobOfferWithoutLMIA = 70;
+      break;
+    case 'TIER_1_3X':
+      optionB_JobOfferWithoutLMIA = 50;
+      break;
+    case 'BELOW_1_3X':
+    case 'UNCONFIRMED':
+    default:
+      optionB_JobOfferWithoutLMIA = 0;
+      break;
+  }
+  optionB_JobOfferWithoutLMIA = Math.min(100, optionB_JobOfferWithoutLMIA);
+
+  // Option A and Option B are mutually exclusive — take the higher one, never add both
+  const lmiTotal = Math.min(maxLMI, Math.max(optionA_CanadianWork, optionB_JobOfferWithoutLMIA));
+  const usedOption: 'CANADIAN_WORK' | 'JOB_OFFER' | 'NONE' =
+    lmiTotal === 0
+      ? 'NONE'
+      : optionB_JobOfferWithoutLMIA > optionA_CanadianWork
+      ? 'JOB_OFFER'
+      : 'CANADIAN_WORK';
+  const wageTierUnconfirmed =
+    !input.jobOfferWageTier || input.jobOfferWageTier === 'UNCONFIRMED';
+
+  const maxSectionA = withSpouse ? 530 : 570;
+  const sectionA_Total = Math.min(
+    maxSectionA,
+    agePoints + educationPoints + firstLanguagePoints + secondLanguagePoints + lmiTotal
+  );
 
   let spouseEducationPoints = 0;
   let spouseLanguagePoints = 0;
@@ -698,15 +746,12 @@ export function calculateCRSScore(input: CRSInput): CRSResult {
   const sectionC_Total = Math.min(100, educationSubtotal + foreignWorkSubtotal + tradesWithLanguagePoints);
 
   let provincialNomination = 0;
-  let arrangedEmployment = 0;
   let canadianStudy = 0;
   let frenchAbility = 0;
   let siblingInCanada = 0;
 
   const add = input.additionalPoints;
   if (add.hasProvincialNominationPNP) provincialNomination = 600;
-  if (add.hasValidJobOfferNOC00) arrangedEmployment = 200;
-  else if (add.hasValidJobOfferOtherTEER) arrangedEmployment = 50;
   if (add.canadianStudyCredentials === 'THREE_YEAR_OR_MORE_OR_MASTERS_PHD') canadianStudy = 30;
   else if (add.canadianStudyCredentials === 'ONE_OR_TWO_YEAR') canadianStudy = 15;
   if (add.frenchProficiencyNCLC7Plus) {
@@ -715,8 +760,8 @@ export function calculateCRSScore(input: CRSInput): CRSResult {
   }
   if (add.siblingInCanadaCitizenOrPR) siblingInCanada = 15;
 
-  const sectionD_Total = Math.min(600, provincialNomination + arrangedEmployment + canadianStudy + frenchAbility + siblingInCanada);
-  const totalCRS = Math.min(1200, sectionA_Total + sectionB_Total + sectionC_Total + sectionD_Total);
+  const sectionD_Total = Math.min(600, provincialNomination + canadianStudy + frenchAbility + siblingInCanada);
+  const totalCRS = Math.min(1270, sectionA_Total + sectionB_Total + sectionC_Total + sectionD_Total);
 
   let summaryRecommendation = '';
   if (totalCRS >= 505) {
@@ -731,6 +776,7 @@ export function calculateCRSScore(input: CRSInput): CRSResult {
 
   return {
     totalCRS,
+    maxPossibleCRS: 1270,
     sectionA_CoreHumanCapital: {
       total: sectionA_Total,
       maxPossible: maxSectionA,
@@ -738,7 +784,15 @@ export function calculateCRSScore(input: CRSInput): CRSResult {
       educationPoints,
       firstLanguagePoints,
       secondLanguagePoints,
-      canadianWorkPoints
+      canadianWorkPoints,
+      labourMarketIntegration: {
+        total: lmiTotal,
+        maxPossible: maxLMI,
+        optionA_CanadianWork,
+        optionB_JobOfferWithoutLMIA,
+        usedOption,
+        wageTierUnconfirmed
+      }
     },
     sectionB_SpouseFactors: {
       total: sectionB_Total,
@@ -760,7 +814,6 @@ export function calculateCRSScore(input: CRSInput): CRSResult {
       total: sectionD_Total,
       maxPossible: 600,
       provincialNomination,
-      arrangedEmployment,
       canadianStudy,
       frenchAbility,
       siblingInCanada
@@ -1841,10 +1894,11 @@ export function evaluateAllRoutesForProfile(
       writing: clb,
       speaking: clb
     },
-    canadianWorkExperienceYears: 0,
+    canadianWorkExperienceYears: Number(profile.canadianWorkExperienceYears || 0),
+    hasHighWageCanadianWorkBonus: Boolean(profile.hasHighWageCanadianWorkBonus),
     foreignWorkExperienceYears: exp,
+    jobOfferWageTier: hasJobOffer ? profile.jobOfferWageTier || 'UNCONFIRMED' : 'UNCONFIRMED',
     additionalPoints: {
-      hasValidJobOfferOtherTEER: hasJobOffer,
       siblingInCanadaCitizenOrPR: false
     }
   });
@@ -1876,12 +1930,12 @@ export function evaluateAllRoutesForProfile(
             matchLevel = 'STRONG';
             matchLabel = 'Strong Match';
             internalRankScore = 92;
-            plainReason = `Your details (${age} yrs, ${eduText}, ${exp} yrs work, CLB ${clb}, ${fundsText}) pass the ${fswResult.passMark}-point grid (${fswResult.totalScore}/100), meet the $${requiredCAD.toLocaleString()} CAD savings rule, and give a competitive CRS score of ${crsResult.totalCRS}/1,200. ${userFactsSuffix}`;
+            plainReason = `Your details (${age} yrs, ${eduText}, ${exp} yrs work, CLB ${clb}, ${fundsText}) pass the ${fswResult.passMark}-point grid (${fswResult.totalScore}/100), meet the $${requiredCAD.toLocaleString()} CAD savings rule, and give a competitive CRS score of ${crsResult.totalCRS}/1,270. ${userFactsSuffix}`;
           } else {
             matchLevel = 'POSSIBLE';
             matchLabel = 'Possible Match';
             internalRankScore = 72;
-            plainReason = `You pass the ${fswResult.passMark}-point grid (${fswResult.totalScore}/100) and meet the $${requiredCAD.toLocaleString()} CAD savings rule with ${fundsText}. However, your separate CRS ranking score (${crsResult.totalCRS}/1,200) may be below recent general draw cutoffs. ${userFactsSuffix}`;
+            plainReason = `You pass the ${fswResult.passMark}-point grid (${fswResult.totalScore}/100) and meet the $${requiredCAD.toLocaleString()} CAD savings rule with ${fundsText}. However, your separate CRS ranking score (${crsResult.totalCRS}/1,270) may be below recent general draw cutoffs. ${userFactsSuffix}`;
           }
         } else {
           matchLevel = 'HARD';
@@ -1890,7 +1944,7 @@ export function evaluateAllRoutesForProfile(
           const gaps: string[] = [];
           if (!fswResult.isEligible) gaps.push(`FSW score is ${fswResult.totalScore}/100 (pass mark is ${fswResult.passMark}, and CLB 7 + 1 yr work are required)`);
           if (!hasFunds) gaps.push(`your entered savings (${fundsText}) are below $${requiredCAD.toLocaleString()} CAD (~$${requiredUSD.toLocaleString()} USD)`);
-          plainReason = `With ${age} yrs, ${eduText}, ${exp} yrs work, and CLB ${clb}: ${gaps.join(' and ')}. Your separate CRS score is ${crsResult.totalCRS}/1,200. ${userFactsSuffix}`;
+          plainReason = `With ${age} yrs, ${eduText}, ${exp} yrs work, and CLB ${clb}: ${gaps.join(' and ')}. Your separate CRS score is ${crsResult.totalCRS}/1,270. ${userFactsSuffix}`;
         }
 
         updatedScoreBreakdown = {
@@ -1922,6 +1976,7 @@ export function evaluateAllRoutesForProfile(
           crsScore: {
             totalCRS: crsResult.totalCRS,
             coreHumanCapital: crsResult.sectionA_CoreHumanCapital.total,
+            labourMarketIntegration: crsResult.sectionA_CoreHumanCapital.labourMarketIntegration.total,
             spouseFactors: crsResult.sectionB_SpouseFactors.total,
             skillTransferability: crsResult.sectionC_SkillTransferability.total,
             additionalPoints: crsResult.sectionD_AdditionalPoints.total,

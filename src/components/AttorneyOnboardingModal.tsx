@@ -5,10 +5,8 @@ import {
   ShieldCheck,
   CheckCircle2,
   X,
-  Award,
   ChevronRight,
   ChevronLeft,
-  Check,
   AlertCircle
 } from 'lucide-react';
 import {
@@ -25,6 +23,7 @@ interface AttorneyOnboardingModalProps {
   pendingApplications: AttorneyApplication[];
   approvedApplications: AttorneyApplication[];
   currentUserEmail?: string;
+  currentUserId?: string;
 }
 
 const BAR_ASSOCIATIONS = [
@@ -77,11 +76,9 @@ export const AttorneyOnboardingModal: React.FC<AttorneyOnboardingModalProps> = (
   isOpen,
   onClose,
   onApplicationSubmitted,
-  onApplicationApproved,
-  pendingApplications,
-  currentUserEmail
+  currentUserEmail,
+  currentUserId
 }) => {
-  const [activeTab, setActiveTab] = useState<'ONBOARDING' | 'PREVIEW_QUEUE'>('ONBOARDING');
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -126,6 +123,7 @@ export const AttorneyOnboardingModal: React.FC<AttorneyOnboardingModalProps> = (
       const selectedBarObj = BAR_ASSOCIATIONS.find((b) => b.id === selectedBar);
       const newApp: AttorneyApplication = {
         id: `attorney_${Date.now()}`,
+        ...(currentUserId ? { userId: currentUserId } : {}),
         fullName: fullName.trim(),
         lawFirm: lawFirm.trim(),
         email: email.trim(),
@@ -156,7 +154,9 @@ export const AttorneyOnboardingModal: React.FC<AttorneyOnboardingModalProps> = (
       };
 
       onApplicationSubmitted(newApp);
-      setSuccessMessage('Saved to your local preview list. Live lawyer checks are coming soon.');
+      setSuccessMessage(
+        'Applications are reviewed by Reloka before anything is shown. We will check your license against the official bar register before listing.'
+      );
       setCurrentStep(3);
     } finally {
       setIsSubmitting(false);
@@ -169,15 +169,11 @@ export const AttorneyOnboardingModal: React.FC<AttorneyOnboardingModalProps> = (
         {/* Header */}
         <div className="p-5 sm:p-6 bg-slate-900 text-white border-b border-slate-800 flex items-start justify-between gap-3 shrink-0">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-200 text-xs font-bold">
-              <Scale className="w-3.5 h-3.5" />
-              <span>Preview Only — Coming soon</span>
-            </div>
             <h2 className="text-xl sm:text-2xl font-black text-white">
               Immigration Lawyer Sign-Up
             </h2>
             <p className="text-sm text-slate-300">
-              Licensed immigration lawyers will soon be able to apply to join the Reloka directory.
+              Applications are reviewed by Reloka before anything is shown.
             </p>
           </div>
 
@@ -191,43 +187,12 @@ export const AttorneyOnboardingModal: React.FC<AttorneyOnboardingModalProps> = (
           </button>
         </div>
 
-        {/* Tabs */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 shrink-0">
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab('ONBOARDING')}
-              className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-bold flex items-center space-x-2 cursor-pointer ${
-                activeTab === 'ONBOARDING'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
-              }`}
-            >
-              <Scale className="w-4 h-4" />
-              <span>Lawyer Form</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('PREVIEW_QUEUE')}
-              className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-bold flex items-center space-x-2 cursor-pointer ${
-                activeTab === 'PREVIEW_QUEUE'
-                  ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
-                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
-              }`}
-            >
-              <Award className="w-4 h-4" />
-              <span>Saved Drafts ({pendingApplications.length})</span>
-            </button>
-          </div>
-        </div>
-
         {/* Body */}
         <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-5">
-          <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-sm text-amber-900 dark:text-amber-200 flex items-start space-x-3">
-            <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 text-sm text-blue-900 dark:text-blue-200 flex items-start space-x-3">
+            <AlertCircle className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
             <p>
-              <strong>Coming soon:</strong> Public lawyer verification and payments are not active yet. Anything saved here stays only in your browser for preview.
+              <strong>Applications are reviewed by Reloka before anything is shown.</strong> Every applicant’s bar or consultant license is checked against the official regulator register before it can appear to users.
             </p>
           </div>
 
@@ -247,8 +212,7 @@ export const AttorneyOnboardingModal: React.FC<AttorneyOnboardingModalProps> = (
             </div>
           )}
 
-          {activeTab === 'ONBOARDING' ? (
-            <form onSubmit={handleSubmitApplication} className="space-y-6">
+          <form onSubmit={handleSubmitApplication} className="space-y-6">
               {currentStep === 1 && (
                 <div className="space-y-5">
                   <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center space-x-2">
@@ -476,7 +440,7 @@ export const AttorneyOnboardingModal: React.FC<AttorneyOnboardingModalProps> = (
                       className="min-h-[44px] px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold flex items-center justify-center space-x-2 cursor-pointer"
                     >
                       <ShieldCheck className="w-4 h-4" />
-                      <span>{isSubmitting ? 'Saving...' : 'Save Lawyer Draft (Preview)'}</span>
+                      <span>{isSubmitting ? 'Sending...' : 'Submit Lawyer Application'}</span>
                     </button>
                   </div>
                 </div>
@@ -486,23 +450,16 @@ export const AttorneyOnboardingModal: React.FC<AttorneyOnboardingModalProps> = (
                 <div className="p-6 text-center space-y-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700">
                   <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
                   <h3 className="text-lg font-black text-slate-900 dark:text-white">
-                    Draft Saved in Preview
+                    Application Sent for Review
                   </h3>
                   <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto">
-                    Your details ({fullName} • {lawFirm}) are saved locally for preview. Public listing approval is coming soon.
+                    Applications are reviewed by Reloka before anything is shown. Thank you, {fullName} ({lawFirm}).
                   </p>
-                  <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('PREVIEW_QUEUE')}
-                      className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold cursor-pointer"
-                    >
-                      View Saved Drafts
-                    </button>
+                  <div className="flex justify-center">
                     <button
                       type="button"
                       onClick={onClose}
-                      className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-sm font-bold cursor-pointer"
+                      className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold cursor-pointer"
                     >
                       Done
                     </button>
@@ -510,47 +467,6 @@ export const AttorneyOnboardingModal: React.FC<AttorneyOnboardingModalProps> = (
                 </div>
               )}
             </form>
-          ) : (
-            <div className="space-y-4">
-              {pendingApplications.length === 0 ? (
-                <div className="p-8 text-center bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
-                  <p className="text-sm text-slate-600 dark:text-slate-400">No saved lawyer drafts yet.</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveTab('ONBOARDING');
-                      setCurrentStep(1);
-                    }}
-                    className="min-h-[44px] px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-bold cursor-pointer"
-                  >
-                    Fill Out Lawyer Form
-                  </button>
-                </div>
-              ) : (
-                pendingApplications.map((app) => (
-                  <div
-                    key={app.id}
-                    className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                  >
-                    <div>
-                      <h4 className="text-base font-bold text-slate-900 dark:text-white">{app.fullName}</h4>
-                      <p className="text-sm text-slate-600 dark:text-slate-300">
-                        {app.lawFirm} • {app.licenseNumber}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onApplicationApproved(app)}
-                      className="min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold flex items-center justify-center space-x-1.5 cursor-pointer"
-                    >
-                      <Check className="w-4 h-4" />
-                      <span>Add to Local List</span>
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          )}
         </div>
       </div>
     </div>

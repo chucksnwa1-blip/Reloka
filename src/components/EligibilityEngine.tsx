@@ -119,7 +119,7 @@ export const EligibilityEngine: React.FC<EligibilityEngineProps> = ({
     filteredPathways.find((p) => p.id === selectedPathwayId) || filteredPathways[0];
 
   // Separate Canada FSW vs CRS vs Other Countries points check
-  const [pointsTab, setPointsTab] = useState<'FSW_100' | 'CRS_1200' | 'OTHER'>('FSW_100');
+  const [pointsTab, setPointsTab] = useState<'FSW_100' | 'CRS_1270' | 'OTHER'>('FSW_100');
   const [simAge, setSimAge] = useState<number>(userProfile.age || 28);
   const [simExp, setSimExp] = useState<number>(userProfile.yearsExperience || 3);
   const [simEdu, setSimEdu] = useState<NonNullable<RelocationProfile['highestEducation']>>(
@@ -127,6 +127,13 @@ export const EligibilityEngine: React.FC<EligibilityEngineProps> = ({
   );
   const [simIelts, setSimIelts] = useState<number>(userProfile.languageProficiency?.overall || 7.5);
   const [simJobOffer, setSimJobOffer] = useState<boolean>(Boolean(userProfile.hasJobOffer));
+  const [simWageTier, setSimWageTier] = useState<NonNullable<RelocationProfile['jobOfferWageTier']>>(
+    userProfile.jobOfferWageTier || 'UNCONFIRMED'
+  );
+  const [simCanExp, setSimCanExp] = useState<number>(userProfile.canadianWorkExperienceYears || 0);
+  const [simHighWageCanWork, setSimHighWageCanWork] = useState<boolean>(
+    Boolean(userProfile.hasHighWageCanadianWorkBonus)
+  );
   const [simSiblingCanada, setSimSiblingCanada] = useState<boolean>(false);
   const [simPnp, setSimPnp] = useState<boolean>(false);
   const [simFrench, setSimFrench] = useState<boolean>(false);
@@ -138,12 +145,18 @@ export const EligibilityEngine: React.FC<EligibilityEngineProps> = ({
     if (userProfile.highestEducation) setSimEdu(userProfile.highestEducation);
     if (userProfile.languageProficiency?.overall !== undefined) setSimIelts(userProfile.languageProficiency.overall);
     setSimJobOffer(Boolean(userProfile.hasJobOffer));
+    setSimWageTier(userProfile.jobOfferWageTier || 'UNCONFIRMED');
+    setSimCanExp(userProfile.canadianWorkExperienceYears || 0);
+    setSimHighWageCanWork(Boolean(userProfile.hasHighWageCanadianWorkBonus));
   }, [
     userProfile.age,
     userProfile.yearsExperience,
     userProfile.highestEducation,
     userProfile.languageProficiency?.overall,
-    userProfile.hasJobOffer
+    userProfile.hasJobOffer,
+    userProfile.jobOfferWageTier,
+    userProfile.canadianWorkExperienceYears,
+    userProfile.hasHighWageCanadianWorkBonus
   ]);
 
   const estimatedClb =
@@ -193,13 +206,13 @@ export const EligibilityEngine: React.FC<EligibilityEngineProps> = ({
         writing: estimatedClb,
         speaking: estimatedClb
       },
-      canadianWorkExperienceYears: 0,
+      canadianWorkExperienceYears: simCanExp,
+      hasHighWageCanadianWorkBonus: simHighWageCanWork,
       foreignWorkExperienceYears: simExp,
       hasCertificateOfQualificationTrade: false,
+      jobOfferWageTier: simJobOffer ? simWageTier : 'UNCONFIRMED',
       additionalPoints: {
         hasProvincialNominationPNP: simPnp,
-        hasValidJobOfferNOC00: false,
-        hasValidJobOfferOtherTEER: simJobOffer,
         siblingInCanadaCitizenOrPR: simSiblingCanada,
         frenchProficiencyNCLC7Plus: simFrench
       }
@@ -209,9 +222,12 @@ export const EligibilityEngine: React.FC<EligibilityEngineProps> = ({
     simAge,
     mappedCanadaEdu,
     estimatedClb,
+    simCanExp,
+    simHighWageCanWork,
     simExp,
     simPnp,
     simJobOffer,
+    simWageTier,
     simSiblingCanada,
     simFrench
   ]);
@@ -903,7 +919,7 @@ export const EligibilityEngine: React.FC<EligibilityEngineProps> = ({
             </section>
           )}
 
-          {/* SEPARATE CANADA FSW (67/100) vs CRS (/1200) & POINTS CHECKER */}
+          {/* SEPARATE CANADA FSW (67/100) vs CRS (/1270) & POINTS CHECKER */}
           <section className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 sm:p-7 space-y-5 shadow-xs">
             <div className="space-y-1">
               <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
@@ -911,7 +927,7 @@ export const EligibilityEngine: React.FC<EligibilityEngineProps> = ({
               </h2>
               <p className="text-base text-slate-600 dark:text-slate-300">
                 Canada uses two separate grids: <strong>FSW Eligibility (67/100 pass mark)</strong> and{' '}
-                <strong>CRS Pool Ranking (out of 1,200)</strong>. Never mix the two scores.
+                <strong>CRS Pool Ranking (out of 1,270 under 3 Nov 2026 rules)</strong>. Never mix the two scores.
               </p>
             </div>
 
@@ -929,14 +945,14 @@ export const EligibilityEngine: React.FC<EligibilityEngineProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setPointsTab('CRS_1200')}
+                onClick={() => setPointsTab('CRS_1270')}
                 className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-bold cursor-pointer ${
-                  pointsTab === 'CRS_1200'
+                  pointsTab === 'CRS_1270'
                     ? 'bg-blue-600 text-white'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                 }`}
               >
-                🇨🇦 Canada CRS Ranking (Out of 1,200)
+                🇨🇦 Canada CRS Ranking (Out of 1,270)
               </button>
               <button
                 type="button"
@@ -1093,20 +1109,20 @@ export const EligibilityEngine: React.FC<EligibilityEngineProps> = ({
               </div>
             )}
 
-            {pointsTab === 'CRS_1200' && (
+            {pointsTab === 'CRS_1270' && (
               <div className="p-5 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
-                      Canada Express Entry CRS Ranking Score
+                      Canada Express Entry CRS Ranking Score (3 Nov 2026 Rules)
                     </h3>
                     <p className="text-sm text-slate-600 dark:text-slate-300">
-                      Separate ranking system used to invite candidates from the Express Entry pool (out of 1,200).
+                      Separate ranking system used to invite candidates from the Express Entry pool (out of 1,270). LMIA gives 0 extra points or priority.
                     </p>
                   </div>
                   <div className="text-right">
                     <span className="text-2xl font-black text-emerald-700 dark:text-emerald-300">
-                      {crsResult.totalCRS} / 1,200
+                      {crsResult.totalCRS} / 1,270
                     </span>
                     <span className="block text-sm font-semibold text-slate-600 dark:text-slate-400 max-w-xs">
                       {crsResult.summaryRecommendation}
@@ -1114,10 +1130,19 @@ export const EligibilityEngine: React.FC<EligibilityEngineProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-sm">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-sm">
                   <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-                    <span className="text-slate-500 block">Core Human Factors</span>
-                    <strong className="text-base">{crsResult.sectionA_CoreHumanCapital.total}</strong>
+                    <span className="text-slate-500 block">Section A (incl. LMI)</span>
+                    <strong className="text-base">
+                      {crsResult.sectionA_CoreHumanCapital.total} / {crsResult.sectionA_CoreHumanCapital.maxPossible}
+                    </strong>
+                  </div>
+                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                    <span className="text-slate-500 block">Labour Market Integration</span>
+                    <strong className="text-base">
+                      {crsResult.sectionA_CoreHumanCapital.labourMarketIntegration.total} /{' '}
+                      {crsResult.sectionA_CoreHumanCapital.labourMarketIntegration.maxPossible}
+                    </strong>
                   </div>
                   <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
                     <span className="text-slate-500 block">Spouse Factors</span>
@@ -1130,6 +1155,72 @@ export const EligibilityEngine: React.FC<EligibilityEngineProps> = ({
                   <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
                     <span className="text-slate-500 block">Additional Points</span>
                     <strong className="text-base">{crsResult.sectionD_AdditionalPoints.total}</strong>
+                  </div>
+                </div>
+
+                {/* Labour Market Integration Options (Mutual Exclusivity) */}
+                <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-3">
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">
+                    Labour Market Integration (Section A — picks highest of Option A or Option B, never both)
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
+                        Option A: Canadian skilled work years (0 - 5+)
+                      </label>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={10}
+                        value={simCanExp}
+                        onChange={(e) => setSimCanExp(Math.max(0, Number(e.target.value) || 0))}
+                        className="w-full min-h-[44px] px-3 py-2 text-base rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800"
+                      />
+                      <label className="inline-flex items-center gap-2 mt-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 cursor-pointer min-h-[44px]">
+                        <input
+                          type="checkbox"
+                          checked={simHighWageCanWork}
+                          onChange={(e) => setSimHighWageCanWork(e.target.checked)}
+                          className="w-5 h-5 rounded"
+                        />
+                        <span>High-wage Canadian work bonus (if eligible)</span>
+                      </label>
+                    </div>
+
+                    <div>
+                      <label className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 cursor-pointer min-h-[44px]">
+                        <input
+                          type="checkbox"
+                          checked={simJobOffer}
+                          onChange={(e) => setSimJobOffer(e.target.checked)}
+                          className="w-5 h-5 rounded"
+                        />
+                        <span>Option B: I have a Canadian job offer (no LMIA needed)</span>
+                      </label>
+
+                      {simJobOffer && (
+                        <div className="space-y-1.5 mt-1">
+                          <select
+                            aria-label="Canadian job offer wage tier"
+                            value={simWageTier}
+                            onChange={(e) => setSimWageTier(e.target.value as any)}
+                            className="w-full min-h-[44px] px-3 py-2 text-base rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800"
+                          >
+                            <option value="UNCONFIRMED">Not confirmed yet (0 pts)</option>
+                            <option value="BELOW_1_3X">Below 1.3x median wage (0 pts)</option>
+                            <option value="TIER_1_3X">1.3x median wage or above (50 pts)</option>
+                            <option value="TIER_1_5X">1.5x median wage or above (70 pts)</option>
+                            <option value="TIER_2X">2.0x median wage or above (100 pts)</option>
+                          </select>
+                          {simWageTier === 'UNCONFIRMED' && (
+                            <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
+                              Not confirmed yet. Please check the official website (exact CAD dollar thresholds depend on your job and location).
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -1163,6 +1254,15 @@ export const EligibilityEngine: React.FC<EligibilityEngineProps> = ({
                     className="underline font-bold text-blue-700 dark:text-blue-400"
                   >
                     IRCC CRS Criteria (canada.ca)
+                  </a>{' '}
+                  •{' '}
+                  <a
+                    href="https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/documents/job-offer.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline font-bold text-blue-700 dark:text-blue-400"
+                  >
+                    3 Nov 2026 Job Offer Rules (canada.ca)
                   </a>
                 </p>
               </div>

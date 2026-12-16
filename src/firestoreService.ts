@@ -154,9 +154,20 @@ export async function getUserDocumentsFromFirestore(userId: string): Promise<Doc
   }
 }
 
+export async function deleteDocumentFromFirestore(docId: string): Promise<void> {
+  const path = `documents/${docId}`;
+  try {
+    await deleteDoc(doc(db, 'documents', docId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+    throw error;
+  }
+}
+
 // ==========================================
-// 3. Escrow Contracts Sync
+// 3. Escrow Contracts Sync (Coming later)
 // ==========================================
+// Coming later: escrow payments are disabled until regulated launch.
 export async function saveEscrowContractToFirestore(userId: string, contract: EscrowContract): Promise<void> {
   const path = `escrowContracts/${contract.id}`;
   try {
@@ -235,8 +246,9 @@ export async function getSettlementChecklistFromFirestore(userId: string): Promi
 }
 
 // ==========================================
-// 5. Expat Buddy Request Dispatch
+// 5. Expat Buddy Request Dispatch (Coming later)
 // ==========================================
+// Coming later: local buddy matching is disabled until reviewed.
 export async function dispatchBuddyRequestToFirestore(
   userId: string, 
   userEmail: string, 
@@ -280,13 +292,13 @@ export async function saveAttorneyApplicationToFirestore(application: AttorneyAp
   }
 }
 
-export async function getAttorneyApplicationsFromFirestore(): Promise<AttorneyApplication[]> {
-  if (isBrowserOffline()) return [];
+export async function getAttorneyApplicationsFromFirestore(userId?: string): Promise<AttorneyApplication[]> {
+  if (!userId || isBrowserOffline()) return [];
   const path = 'attorneyApplications';
   try {
     return await withTimeout(
       (async () => {
-        const q = query(collection(db, 'attorneyApplications'), limit(50));
+        const q = query(collection(db, 'attorneyApplications'), where('userId', '==', userId), limit(50));
         const snapshot = await getDocs(q);
         const list: AttorneyApplication[] = [];
         snapshot.forEach(docSnap => {
@@ -345,13 +357,13 @@ export async function saveUniversityApplicationToFirestore(application: any): Pr
   }
 }
 
-export async function getUniversityApplicationsFromFirestore(): Promise<any[]> {
-  if (isBrowserOffline()) return [];
+export async function getUniversityApplicationsFromFirestore(userId?: string): Promise<any[]> {
+  if (!userId || isBrowserOffline()) return [];
   const path = 'universityApplications';
   try {
     return await withTimeout(
       (async () => {
-        const q = query(collection(db, 'universityApplications'), limit(50));
+        const q = query(collection(db, 'universityApplications'), where('userId', '==', userId), limit(50));
         const snapshot = await getDocs(q);
         const list: any[] = [];
         snapshot.forEach(docSnap => {
@@ -410,13 +422,13 @@ export async function saveEmployerApplicationToFirestore(application: any): Prom
   }
 }
 
-export async function getEmployerApplicationsFromFirestore(): Promise<any[]> {
-  if (isBrowserOffline()) return [];
+export async function getEmployerApplicationsFromFirestore(userId?: string): Promise<any[]> {
+  if (!userId || isBrowserOffline()) return [];
   const path = 'employerApplications';
   try {
     return await withTimeout(
       (async () => {
-        const q = query(collection(db, 'employerApplications'), limit(50));
+        const q = query(collection(db, 'employerApplications'), where('userId', '==', userId), limit(50));
         const snapshot = await getDocs(q);
         const list: any[] = [];
         snapshot.forEach(docSnap => {
@@ -457,4 +469,67 @@ export async function updateEmployerApplicationStatusInFirestore(
     throw error;
   }
 }
+
+export interface DeletedUserDataSummary {
+  profileDeleted: boolean;
+  documentsDeleted: number;
+  checklistDeleted: boolean;
+  applicationsDeleted: number;
+  otherDeleted: number;
+}
+
+export async function deleteAllUserDataFromFirestore(userId: string): Promise<DeletedUserDataSummary> {
+  const summary: DeletedUserDataSummary = {
+    profileDeleted: false,
+    documentsDeleted: 0,
+    checklistDeleted: false,
+    applicationsDeleted: 0,
+    otherDeleted: 0
+  };
+  if (!userId || isBrowserOffline()) return summary;
+
+  try {
+    const profileRef = doc(db, 'userProfiles', userId);
+    const snap = await getDoc(profileRef);
+    if (snap.exists()) {
+      await deleteDoc(profileRef);
+      summary.profileDeleted = true;
+    }
+  } catch {}
+
+  try {
+    const checklistRef = doc(db, 'settlementChecklists', userId);
+    const snap = await getDoc(checklistRef);
+    if (snap.exists()) {
+      await deleteDoc(checklistRef);
+      summary.checklistDeleted = true;
+    }
+  } catch {}
+
+  const deleteByUserId = async (collectionName: string): Promise<number> => {
+    let deleted = 0;
+    try {
+      const q = query(collection(db, collectionName), where('userId', '==', userId), limit(200));
+      const snap = await getDocs(q);
+      for (const docSnap of snap.docs) {
+        await deleteDoc(doc(db, collectionName, docSnap.id));
+        deleted += 1;
+      }
+    } catch {}
+    return deleted;
+  };
+
+  summary.documentsDeleted = await deleteByUserId('documents');
+  const attorneyDel = await deleteByUserId('attorneyApplications');
+  const uniDel = await deleteByUserId('universityApplications');
+  const empDel = await deleteByUserId('employerApplications');
+  summary.applicationsDeleted = attorneyDel + uniDel + empDel;
+
+  const escrowDel = await deleteByUserId('escrowContracts');
+  const buddyDel = await deleteByUserId('expatBuddyRequests');
+  summary.otherDeleted = escrowDel + buddyDel;
+
+  return summary;
+}
+
 

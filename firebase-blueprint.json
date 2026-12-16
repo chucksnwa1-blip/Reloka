@@ -1,154 +1,215 @@
 {
   "entities": {
-    "userProfiles": {
-      "description": "User relocation profiles containing education, experience, funds and target countries",
-      "fields": {
-        "userId": { "type": "string", "description": "Firebase Auth UID of the owner" },
-        "fullName": { "type": "string" },
-        "email": { "type": "string" },
-        "nationality": { "type": "string" },
-        "currentCountry": { "type": "string" },
+    "userProfile": {
+      "title": "UserProfile",
+      "description": "Personal relocation profile owned by a single signed-in user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "maxLength": 160 },
+        "email": { "type": "string", "maxLength": 200 },
+        "nationality": { "type": "string", "maxLength": 100 },
+        "currentCountry": { "type": "string", "maxLength": 100 },
         "age": { "type": "number" },
-        "highestEducation": { "type": "string" },
-        "fieldOfStudy": { "type": "string" },
+        "highestEducation": {
+          "type": "string",
+          "enum": ["HIGH_SCHOOL", "DIPLOMA", "BACHELORS", "MASTERS", "PHD"]
+        },
+        "fieldOfStudy": { "type": "string", "maxLength": 160 },
         "yearsExperience": { "type": "number" },
-        "currentOccupation": { "type": "string" },
-        "nocIscoCode": { "type": "string" },
+        "currentOccupation": { "type": "string", "maxLength": 160 },
+        "nocIscoCode": { "type": "string", "maxLength": 40 },
         "languageProficiency": { "type": "object" },
         "proofOfFundsLocal": { "type": "number" },
-        "localCurrency": { "type": "string" },
+        "localCurrency": { "type": "string", "maxLength": 12 },
         "proofOfFundsUSD": { "type": "number" },
         "targetCountries": { "type": "array" },
-        "preferredStream": { "type": "string" },
+        "preferredStream": { "type": "string", "maxLength": 60 },
         "familyMembersCount": { "type": "number" },
         "hasJobOffer": { "type": "boolean" },
-        "updatedAt": { "type": "string" }
-      }
+        "jobOfferWageTier": { "type": "string", "maxLength": 40 },
+        "canadianWorkExperienceYears": { "type": "number" },
+        "hasHighWageCanadianWorkBonus": { "type": "boolean" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["userId", "fullName", "email", "updatedAt"]
     },
-    "documents": {
-      "description": "User uploaded immigration and PoF documents with OCR metadata",
-      "fields": {
-        "userId": { "type": "string", "description": "Firebase Auth UID of owner" },
-        "title": { "type": "string" },
-        "category": { "type": "string" },
-        "fileUrl": { "type": "string" },
-        "fileName": { "type": "string" },
-        "fileSize": { "type": "string" },
-        "uploadDate": { "type": "string" },
-        "status": { "type": "string" },
-        "verificationScore": { "type": "number" },
-        "ocrExtractedData": { "type": "object" },
-        "validationNotes": { "type": "array" }
-      }
+    "userDocument": {
+      "title": "UserDocument",
+      "description": "Private checklist document metadata uploaded by a signed-in user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "category": {
+          "type": "string",
+          "enum": ["PASSPORT", "TRANSCRIPT", "BANK_STATEMENT", "EMPLOYMENT_LETTER", "CREDENTIAL_EVALUATION"]
+        },
+        "fileName": { "type": "string", "maxLength": 240 },
+        "fileSize": { "type": "string", "maxLength": 40 },
+        "uploadDate": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["UPLOADED", "CHECKED_BY_YOU", "NEEDS_INFO"] },
+        "userChecked": { "type": "boolean" },
+        "extractedInfo": { "type": "object" },
+        "validationNotes": { "type": "array" },
+        "credentialBody": { "type": "string", "maxLength": 60 },
+        "bankStatementAudit": { "type": "object" },
+        "ecaValidation": { "type": "object" },
+        "consentAccepted": { "type": "boolean" }
+      },
+      "required": ["id", "userId", "title", "category", "fileName", "status"]
     },
-    "escrowContracts": {
-      "description": "Escrow agreements between clients and licensed immigration consultants",
-      "fields": {
-        "userId": { "type": "string", "description": "Firebase Auth UID of client" },
-        "expertId": { "type": "string" },
-        "expertName": { "type": "string" },
-        "expertTitle": { "type": "string" },
-        "clientName": { "type": "string" },
-        "serviceTitle": { "type": "string" },
-        "totalAmountUSD": { "type": "number" },
-        "fundedAmountUSD": { "type": "number" },
-        "releasedAmountUSD": { "type": "number" },
-        "status": { "type": "string" },
-        "createdAt": { "type": "string" },
-        "milestones": { "type": "array" }
-      }
-    },
-    "settlementChecklists": {
-      "description": "User post-arrival settlement task completions and custom checklist state",
-      "fields": {
-        "userId": { "type": "string", "description": "Firebase Auth UID of user" },
+    "settlementChecklist": {
+      "title": "SettlementChecklist",
+      "description": "Post-arrival checklist completions for a signed-in user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "completedItems": { "type": "object" },
-        "targetCountry": { "type": "string" },
-        "updatedAt": { "type": "string" }
-      }
+        "targetCountry": { "type": "string", "maxLength": 12 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["userId", "completedItems", "updatedAt"]
     },
-    "expatBuddyRequests": {
-      "description": "Peer mentorship and intro requests dispatched to expat buddies",
-      "fields": {
-        "userId": { "type": "string", "description": "Firebase Auth UID of user" },
-        "userEmail": { "type": "string" },
-        "buddyId": { "type": "string" },
-        "buddyName": { "type": "string" },
-        "targetCity": { "type": "string" },
-        "introMessage": { "type": "string" },
-        "status": { "type": "string" },
-        "createdAt": { "type": "string" }
-      }
-    },
-    "attorneyApplications": {
-      "description": "Onboarding applications and verified profiles for legal professionals and bar-licensed attorneys",
-      "fields": {
-        "id": { "type": "string" },
-        "userId": { "type": "string", "description": "Firebase Auth UID of applicant" },
-        "fullName": { "type": "string" },
-        "lawFirm": { "type": "string" },
-        "email": { "type": "string" },
+    "attorneyApplication": {
+      "title": "AttorneyApplication",
+      "description": "Submitted immigration lawyer application held as PENDING_REVIEW until verified by Reloka.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "maxLength": 160 },
+        "lawFirm": { "type": "string", "maxLength": 200 },
+        "email": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 60 },
         "countryFocus": { "type": "array" },
-        "barAssociation": { "type": "string" },
-        "licenseNumber": { "type": "string" },
-        "insuranceProvider": { "type": "string" },
-        "insurancePolicyNumber": { "type": "string" },
-        "insuranceCoverageUSD": { "type": "number" },
-        "insuranceDocFileName": { "type": "string" },
-        "stripeConnectStatus": { "type": "string" },
-        "bankPayoutDetails": { "type": "object" },
-        "serviceTiers": { "type": "array" },
-        "status": { "type": "string" },
-        "submittedAt": { "type": "string" },
-        "approvedAt": { "type": "string" }
-      }
+        "barAssociation": { "type": "string", "maxLength": 160 },
+        "licenseNumber": { "type": "string", "maxLength": 100 },
+        "yearsInPractice": { "type": "number" },
+        "hourlyRateUSD": { "type": "number" },
+        "consultationFeeUSD": { "type": "number" },
+        "specialties": { "type": "array" },
+        "status": { "type": "string", "enum": ["PENDING_REVIEW", "APPROVED_PUBLISHED", "REJECTED"] },
+        "submittedAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "approvedAt": { "type": "string", "maxLength": 64 },
+        "adminNotes": { "type": "string", "maxLength": 500 }
+      },
+      "required": ["id", "userId", "fullName", "lawFirm", "licenseNumber", "status", "submittedAt"]
     },
-    "universityApplications": {
-      "description": "Onboarding applications and verified institutional profiles for accredited universities and colleges",
-      "fields": {
-        "id": { "type": "string" },
-        "userId": { "type": "string", "description": "Firebase Auth UID of applicant" },
-        "institutionName": { "type": "string" },
-        "country": { "type": "string" },
-        "countryName": { "type": "string" },
-        "city": { "type": "string" },
-        "contactEmail": { "type": "string" },
-        "representativeName": { "type": "string" },
-        "accreditationBody": { "type": "string" },
-        "licenseOrDliNumber": { "type": "string" },
-        "globalRankEstimated": { "type": "number" },
-        "postStudyWorkPermitYears": { "type": "number" },
-        "tuitionFeeRangeUSD": { "type": "string" },
-        "acceptanceRate": { "type": "string" },
-        "featuredDegreePrograms": { "type": "array" },
-        "intakeMonths": { "type": "array" },
-        "status": { "type": "string" },
-        "submittedAt": { "type": "string" },
-        "approvedAt": { "type": "string" }
-      }
+    "universityApplication": {
+      "title": "UniversityApplication",
+      "description": "Submitted school or university application held as PENDING_REVIEW until verified by Reloka.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "institutionName": { "type": "string", "maxLength": 200 },
+        "country": { "type": "string", "maxLength": 12 },
+        "countryName": { "type": "string", "maxLength": 100 },
+        "city": { "type": "string", "maxLength": 120 },
+        "contactEmail": { "type": "string", "maxLength": 200 },
+        "contactPhone": { "type": "string", "maxLength": 60 },
+        "representativeName": { "type": "string", "maxLength": 160 },
+        "accreditationBody": { "type": "string", "maxLength": 160 },
+        "licenseOrDliNumber": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["PENDING_REVIEW", "APPROVED_PUBLISHED", "REJECTED"] },
+        "submittedAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "approvedAt": { "type": "string", "maxLength": 64 },
+        "adminNotes": { "type": "string", "maxLength": 500 }
+      },
+      "required": ["id", "userId", "institutionName", "country", "licenseOrDliNumber", "status", "submittedAt"]
     },
-    "employerApplications": {
-      "description": "Onboarding applications and verified sponsorship profiles for hiring employers",
-      "fields": {
-        "id": { "type": "string" },
-        "userId": { "type": "string", "description": "Firebase Auth UID of employer" },
-        "companyName": { "type": "string" },
-        "country": { "type": "string" },
-        "industry": { "type": "string" },
-        "location": { "type": "string" },
-        "contactEmail": { "type": "string" },
-        "representativeName": { "type": "string" },
-        "registrationNumber": { "type": "string" },
-        "sponsorLicenseNumber": { "type": "string" },
-        "sponsorshipTypes": { "type": "array" },
-        "activeVisaRolesCount": { "type": "number" },
-        "featuredJobTitle": { "type": "string" },
-        "featuredJobSalaryUSD": { "type": "string" },
-        "eorPartner": { "type": "string" },
-        "status": { "type": "string" },
-        "submittedAt": { "type": "string" },
-        "approvedAt": { "type": "string" }
-      }
+    "employerApplication": {
+      "title": "EmployerApplication",
+      "description": "Submitted sponsoring employer application held as PENDING_REVIEW until verified by Reloka.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyName": { "type": "string", "maxLength": 200 },
+        "country": { "type": "string", "maxLength": 12 },
+        "industry": { "type": "string", "maxLength": 120 },
+        "location": { "type": "string", "maxLength": 160 },
+        "contactEmail": { "type": "string", "maxLength": 200 },
+        "representativeName": { "type": "string", "maxLength": 160 },
+        "sponsorLicenseNumber": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["PENDING_REVIEW", "APPROVED_PUBLISHED", "REJECTED"] },
+        "submittedAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "approvedAt": { "type": "string", "maxLength": 64 },
+        "adminNotes": { "type": "string", "maxLength": 500 }
+      },
+      "required": ["id", "userId", "companyName", "country", "sponsorLicenseNumber", "status", "submittedAt"]
+    },
+    "adminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Reloka administrator records.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["admin"] },
+        "email": { "type": "string", "maxLength": 200 }
+      },
+      "required": ["role"]
+    },
+    "escrowContract": {
+      "title": "EscrowContract",
+      "description": "Coming later: locked payment escrow records disabled until regulated launch.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["userId"]
+    },
+    "expatBuddyRequest": {
+      "title": "ExpatBuddyRequest",
+      "description": "Coming later: locked local buddy intro records disabled until reviewed.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["userId"]
+    }
+  },
+  "firestore": {
+    "/userProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/userProfile" },
+      "description": "Private user profile documents, readable and writable only by the matching user."
+    },
+    "/documents/{documentId}": {
+      "schema": { "$ref": "#/entities/userDocument" },
+      "description": "Private user document records, readable and writable only by the matching owner."
+    },
+    "/settlementChecklists/{userId}": {
+      "schema": { "$ref": "#/entities/settlementChecklist" },
+      "description": "Private post-arrival checklist state owned by the matching user."
+    },
+    "/attorneyApplications/{applicationId}": {
+      "schema": { "$ref": "#/entities/attorneyApplication" },
+      "description": "Private lawyer onboarding submissions; only owner or Reloka admin can read, and only Reloka admin can approve."
+    },
+    "/universityApplications/{applicationId}": {
+      "schema": { "$ref": "#/entities/universityApplication" },
+      "description": "Private school onboarding submissions; only owner or Reloka admin can read, and only Reloka admin can approve."
+    },
+    "/employerApplications/{applicationId}": {
+      "schema": { "$ref": "#/entities/employerApplication" },
+      "description": "Private employer onboarding submissions; only owner or Reloka admin can read, and only Reloka admin can approve."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/adminUser" },
+      "description": "Reloka admin role directory."
+    },
+    "/escrowContracts/{contractId}": {
+      "schema": { "$ref": "#/entities/escrowContract" },
+      "description": "Coming later: locked collection for future protected payments."
+    },
+    "/expatBuddyRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/expatBuddyRequest" },
+      "description": "Coming later: locked collection for future local buddy requests."
     }
   }
 }

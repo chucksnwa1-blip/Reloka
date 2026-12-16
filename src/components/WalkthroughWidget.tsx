@@ -48,7 +48,7 @@ const TOUR_STEPS: WalkthroughStep[] = [
     description:
       'Compare all 13 routes side by side using your age, degree, work years, language test score, savings, and whether you have a job offer.',
     highlights: [
-      'Canada Federal Skilled Worker points (67/100) shown separately from CRS score (out of 1,200)',
+      'Canada Federal Skilled Worker points (67/100) shown separately from CRS score (out of 1,270)',
       'Plain labels: Strong Match, Possible Match, Hard to Qualify, or Needs a job offer first',
       'Click Start This Journey on any route card to begin your 12 steps'
     ],

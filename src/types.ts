@@ -51,6 +51,9 @@ export interface RelocationProfile {
   preferredStream: VisaStreamType;
   familyMembersCount: number;
   hasJobOffer?: boolean;
+  jobOfferWageTier?: 'UNCONFIRMED' | 'BELOW_1_3X' | 'TIER_1_3X' | 'TIER_1_5X' | 'TIER_2X';
+  canadianWorkExperienceYears?: number;
+  hasHighWageCanadianWorkBonus?: boolean;
   updatedAt: string;
 }
 
@@ -107,8 +110,9 @@ export interface VisaPathway {
       rejectionReasons: string[];
     };
     crsScore?: {
-      totalCRS: number; // max 1200
+      totalCRS: number; // max 1270 under 3 Nov 2026 IRCC rules
       coreHumanCapital: number;
+      labourMarketIntegration?: number;
       spouseFactors: number;
       skillTransferability: number;
       additionalPoints: number;
@@ -223,6 +227,7 @@ export interface ListingVerificationInfo {
   verificationSourceUrl?: string;
   officialRegisterName?: string;
   officialRegisterUrl?: string;
+  registerIdOrNumber?: string;
 }
 
 export interface UniversityInstitution {
@@ -232,14 +237,15 @@ export interface UniversityInstitution {
   countryName: string;
   city: string;
   logoUrl?: string;
-  rankWorld: number;
+  rankWorld?: number;
   tuitionFeeRangeUSD: string;
-  acceptanceRate: string;
+  acceptanceRate?: string;
   postStudyWorkPermitYears: number;
   topPrograms: string[];
   intakeMonths: string[];
   accreditedStatus: boolean;
   officialWebsiteUrl?: string;
+  isSampleExample?: boolean;
   verification?: ListingVerificationInfo;
 }
 
@@ -249,13 +255,14 @@ export interface SponsoringEmployer {
   country: TargetCountry;
   industry: string;
   logoUrl?: string;
-  activeVisaRoles: number;
+  activeVisaRoles?: number;
   sponsorshipTypes: string[];
   featuredJobTitle: string;
   location: string;
   salaryRangeUSD: string;
-  eorPartner: string;
+  eorPartner?: string;
   officialCareersUrl?: string;
+  isSampleExample?: boolean;
   verification?: ListingVerificationInfo;
 }
 
@@ -266,14 +273,15 @@ export interface ImmigrationExpert {
   licenseNumber: string;
   accreditationBody: string;
   countryFocus: TargetCountry[];
-  rating: number;
-  reviewsCount: number;
-  hourlyRateUSD: number;
-  consultationFeeUSD: number;
+  rating?: number;
+  reviewsCount?: number;
+  hourlyRateUSD?: number;
+  consultationFeeUSD?: number;
   avatarUrl?: string;
   specialties: string[];
-  escrowServicesOffered: string[];
+  escrowServicesOffered?: string[]; // Coming later
   officialRegisterUrl?: string;
+  isSampleExample?: boolean;
   verification?: ListingVerificationInfo;
 }
 
@@ -336,6 +344,7 @@ export interface JourneyRouteConfig {
   steps: JourneyStepContent[];
 }
 
+// Coming later: milestone payments / escrow workflow hidden from active UI
 export interface EscrowMilestone {
   id: string;
   title: string;
@@ -346,6 +355,7 @@ export interface EscrowMilestone {
   deliverableFileUrl?: string;
 }
 
+// Coming later
 export interface EscrowContract {
   id: string;
   expertId: string;
@@ -433,6 +443,7 @@ export interface BlogFaq {
   answer: string;
 }
 
+// Coming later
 export interface EscrowServiceTier {
   id: string;
   name: string;

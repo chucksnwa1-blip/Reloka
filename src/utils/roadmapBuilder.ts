@@ -197,7 +197,7 @@ function getWhatStopsStrongerMatch(
     if (fsw && !fsw.isEligible) {
       reasons.push(`Your Federal Skilled Worker score is ${fsw.totalScore}/100 (below the 67 pass mark).`);
     } else if (crs && crs.totalCRS < 500) {
-      reasons.push(`Your estimated CRS ranking score is ${crs.totalCRS}/1,200, while general draws often sit higher unless you qualify for a targeted category or Provincial Nomination.`);
+      reasons.push(`Your estimated CRS ranking score is ${crs.totalCRS}/1,270, while general draws often sit higher unless you qualify for a targeted category or Provincial Nomination.`);
     }
   }
 

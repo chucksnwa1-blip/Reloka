@@ -54,68 +54,10 @@ export const INITIAL_SPONSORING_EMPLOYERS: SponsoringEmployer[] = EXPANDED_SPONS
 
 export const INITIAL_IMMIGRATION_EXPERTS: ImmigrationExpert[] = EXPANDED_IMMIGRATION_EXPERTS;
 
-// Hidden / coming soon: no fake active contracts
+// Coming later: escrow feature hidden
 export const INITIAL_ESCROW_CONTRACTS: EscrowContract[] = [];
 
-export const INITIAL_DOCUMENTS: DocumentRecord[] = [
-  {
-    id: 'doc_1',
-    title: 'International Passport Data Page (Sample)',
-    category: 'PASSPORT',
-    fileName: 'Sample_Passport.pdf',
-    fileSize: '1.4 MB',
-    uploadDate: '2026-12-01',
-    status: 'CHECKED_BY_YOU',
-    userChecked: true,
-    extractedInfo: {
-      Note: 'Sample checklist item. Upload your own file to track it here.'
-    },
-    validationNotes: ['Check that your passport has at least 6 months left before expiry.']
-  },
-  {
-    id: 'doc_2',
-    title: 'Education / Degree Evaluation Report',
-    category: 'CREDENTIAL_EVALUATION',
-    fileName: 'Sample_ECA_Report.pdf',
-    fileSize: '820 KB',
-    uploadDate: '2026-12-02',
-    status: 'CHECKED_BY_YOU',
-    userChecked: true,
-    credentialBody: 'WES',
-    extractedInfo: {
-      Note: 'Sample checklist item. Only official bodies count for each country.'
-    },
-    validationNotes: ['Make sure you choose the official evaluation body for the country you apply to.']
-  },
-  {
-    id: 'doc_3',
-    title: 'Bank Statement (6 Months)',
-    category: 'BANK_STATEMENT',
-    fileName: 'Sample_Bank_Statement.pdf',
-    fileSize: '3.1 MB',
-    uploadDate: '2026-12-03',
-    status: 'UPLOADED',
-    userChecked: false,
-    extractedInfo: {
-      Note: 'Keep regular savings over time and avoid sudden unexplained large deposits.'
-    },
-    validationNotes: ['Compare your savings against the country rule on the right.']
-  },
-  {
-    id: 'doc_4',
-    title: 'Work Reference Letter',
-    category: 'EMPLOYMENT_LETTER',
-    fileName: 'Sample_Work_Letter.pdf',
-    fileSize: '1.2 MB',
-    uploadDate: '2026-12-04',
-    status: 'NEEDS_INFO',
-    userChecked: false,
-    extractedInfo: {
-      Note: 'Should show job title, start and end dates, weekly hours, salary, and duties.'
-    },
-    validationNotes: ['Ask HR to sign on official company letterhead with contact details.']
-  }
-];
+export const INITIAL_DOCUMENTS: DocumentRecord[] = [];
 
 export const SETTLEMENT_GUIDES: SettlementGuideItem[] = [
   {

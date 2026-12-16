@@ -1,70 +1,282 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Helper function to check authenticated user
-    function isAuthenticated() {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
       return request.auth != null;
     }
-    
-    // Helper function to verify owner match
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
     function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
+      return isSignedIn() && request.auth.uid == userId;
     }
 
-    // User Profiles collection (keyed by userId)
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email_verified == true && request.auth.token.email == 'chucksnwa1@gmail.com')
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['userId', 'fullName', 'email', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'userId', 'fullName', 'email', 'nationality', 'currentCountry',
+          'age', 'highestEducation', 'fieldOfStudy', 'yearsExperience',
+          'currentOccupation', 'nocIscoCode', 'languageProficiency',
+          'proofOfFundsLocal', 'localCurrency', 'proofOfFundsUSD',
+          'targetCountries', 'preferredStream', 'familyMembersCount',
+          'hasJobOffer', 'jobOfferWageTier', 'canadianWorkExperienceYears',
+          'hasHighWageCanadianWorkBonus', 'updatedAt', 'consentAcceptedAt'
+        ])
+        && data.userId is string && data.userId == request.auth.uid && isValidId(data.userId)
+        && data.fullName is string && data.fullName.size() <= 160
+        && data.email is string && data.email.size() <= 200
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && (!('nationality' in data) || (data.nationality is string && data.nationality.size() <= 100))
+        && (!('currentCountry' in data) || (data.currentCountry is string && data.currentCountry.size() <= 100))
+        && (!('fieldOfStudy' in data) || (data.fieldOfStudy is string && data.fieldOfStudy.size() <= 160))
+        && (!('currentOccupation' in data) || (data.currentOccupation is string && data.currentOccupation.size() <= 160))
+        && (!('nocIscoCode' in data) || (data.nocIscoCode is string && data.nocIscoCode.size() <= 40))
+        && (!('localCurrency' in data) || (data.localCurrency is string && data.localCurrency.size() <= 12))
+        && (!('preferredStream' in data) || (data.preferredStream is string && data.preferredStream.size() <= 60))
+        && (!('jobOfferWageTier' in data) || (data.jobOfferWageTier is string && data.jobOfferWageTier.size() <= 40))
+        && (!('consentAcceptedAt' in data) || (data.consentAcceptedAt is string && data.consentAcceptedAt.size() <= 64))
+        && (!('targetCountries' in data) || (data.targetCountries is list && data.targetCountries.size() <= 10));
+    }
+
+    function isValidUserDocument(data) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'category', 'fileName', 'status'])
+        && data.keys().hasOnly([
+          'id', 'userId', 'title', 'category', 'fileUrl', 'fileName', 'fileSize',
+          'uploadDate', 'uploadedAt', 'status', 'userChecked', 'extractedInfo',
+          'validationNotes', 'credentialBody', 'bankStatementAudit', 'ecaValidation',
+          'consentAccepted', 'consentAcceptedAt'
+        ])
+        && isValidId(data.id)
+        && data.userId is string && data.userId == request.auth.uid && isValidId(data.userId)
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.category in ['PASSPORT', 'TRANSCRIPT', 'BANK_STATEMENT', 'EMPLOYMENT_LETTER', 'CREDENTIAL_EVALUATION']
+        && data.fileName is string && data.fileName.size() > 0 && data.fileName.size() <= 240
+        && data.status in ['UPLOADED', 'CHECKED_BY_YOU', 'NEEDS_INFO']
+        && (!('fileUrl' in data) || (data.fileUrl is string && data.fileUrl.size() <= 500))
+        && (!('fileSize' in data) || (data.fileSize is string && data.fileSize.size() <= 40))
+        && (!('uploadDate' in data) || (data.uploadDate is string && data.uploadDate.size() <= 64))
+        && (!('credentialBody' in data) || (data.credentialBody is string && data.credentialBody.size() <= 60))
+        && (!('consentAcceptedAt' in data) || (data.consentAcceptedAt is string && data.consentAcceptedAt.size() <= 64))
+        && (!('validationNotes' in data) || (data.validationNotes is list && data.validationNotes.size() <= 30));
+    }
+
+    function isValidSettlementChecklist(data) {
+      return data.keys().hasAll(['userId', 'completedItems', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'completedItems', 'targetCountry', 'updatedAt'])
+        && data.userId is string && data.userId == request.auth.uid && isValidId(data.userId)
+        && data.completedItems is map
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && (!('targetCountry' in data) || (data.targetCountry is string && data.targetCountry.size() <= 12));
+    }
+
+    function isValidAttorneyApplication(data) {
+      return data.keys().hasAll(['id', 'userId', 'fullName', 'lawFirm', 'licenseNumber', 'status', 'submittedAt'])
+        && data.keys().hasOnly([
+          'id', 'userId', 'fullName', 'lawFirm', 'email', 'phone', 'countryFocus',
+          'barAssociation', 'licenseNumber', 'yearsInPractice', 'insuranceProvider',
+          'insurancePolicyNumber', 'insuranceCoverageUSD', 'insuranceDocFileName',
+          'insuranceDocVerified', 'stripeConnectAccountId', 'stripeConnectStatus',
+          'bankPayoutDetails', 'hourlyRateUSD', 'consultationFeeUSD', 'specialties',
+          'serviceTiers', 'status', 'submittedAt', 'updatedAt', 'approvedAt', 'adminNotes'
+        ])
+        && isValidId(data.id)
+        && data.userId is string && isValidId(data.userId)
+        && data.fullName is string && data.fullName.size() > 0 && data.fullName.size() <= 160
+        && data.lawFirm is string && data.lawFirm.size() > 0 && data.lawFirm.size() <= 200
+        && data.licenseNumber is string && data.licenseNumber.size() > 0 && data.licenseNumber.size() <= 100
+        && data.status in ['PENDING_REVIEW', 'APPROVED_PUBLISHED', 'REJECTED']
+        && data.submittedAt is string && data.submittedAt.size() <= 64
+        && (!('email' in data) || (data.email is string && data.email.size() <= 200))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 60))
+        && (!('barAssociation' in data) || (data.barAssociation is string && data.barAssociation.size() <= 160))
+        && (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 500))
+        && (!('countryFocus' in data) || (data.countryFocus is list && data.countryFocus.size() <= 10))
+        && (!('specialties' in data) || (data.specialties is list && data.specialties.size() <= 20))
+        && (!('serviceTiers' in data) || (data.serviceTiers is list && data.serviceTiers.size() <= 10));
+    }
+
+    function isValidUniversityApplication(data) {
+      return data.keys().hasAll(['id', 'userId', 'institutionName', 'country', 'licenseOrDliNumber', 'status', 'submittedAt'])
+        && data.keys().hasOnly([
+          'id', 'userId', 'institutionName', 'country', 'countryName', 'city',
+          'contactEmail', 'contactPhone', 'representativeName', 'representativeRole',
+          'accreditationBody', 'licenseOrDliNumber', 'globalRankEstimated',
+          'postStudyWorkPermitYears', 'tuitionFeeRangeUSD', 'acceptanceRate',
+          'featuredDegreePrograms', 'intakeMonths', 'scholarshipsAvailable',
+          'scholarshipDetails', 'ieltsRequirement', 'verificationDocFileName',
+          'verificationDocVerified', 'status', 'submittedAt', 'updatedAt',
+          'approvedAt', 'adminNotes'
+        ])
+        && isValidId(data.id)
+        && data.userId is string && isValidId(data.userId)
+        && data.institutionName is string && data.institutionName.size() > 0 && data.institutionName.size() <= 200
+        && data.country is string && data.country.size() <= 12
+        && data.licenseOrDliNumber is string && data.licenseOrDliNumber.size() > 0 && data.licenseOrDliNumber.size() <= 100
+        && data.status in ['PENDING_REVIEW', 'APPROVED_PUBLISHED', 'REJECTED']
+        && data.submittedAt is string && data.submittedAt.size() <= 64
+        && (!('contactEmail' in data) || (data.contactEmail is string && data.contactEmail.size() <= 200))
+        && (!('contactPhone' in data) || (data.contactPhone is string && data.contactPhone.size() <= 60))
+        && (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 500))
+        && (!('featuredDegreePrograms' in data) || (data.featuredDegreePrograms is list && data.featuredDegreePrograms.size() <= 20))
+        && (!('intakeMonths' in data) || (data.intakeMonths is list && data.intakeMonths.size() <= 12));
+    }
+
+    function isValidEmployerApplication(data) {
+      return data.keys().hasAll(['id', 'userId', 'companyName', 'country', 'sponsorLicenseNumber', 'status', 'submittedAt'])
+        && data.keys().hasOnly([
+          'id', 'userId', 'companyName', 'country', 'industry', 'location',
+          'contactEmail', 'representativeName', 'representativeRole',
+          'registrationNumber', 'sponsorLicenseNumber', 'sponsorshipTypes',
+          'activeVisaRolesCount', 'featuredJobTitle', 'featuredJobSalaryUSD',
+          'featuredJobRequirements', 'eorPartner', 'verificationDocFileName',
+          'verificationDocVerified', 'status', 'submittedAt', 'updatedAt',
+          'approvedAt', 'adminNotes'
+        ])
+        && isValidId(data.id)
+        && data.userId is string && isValidId(data.userId)
+        && data.companyName is string && data.companyName.size() > 0 && data.companyName.size() <= 200
+        && data.country is string && data.country.size() <= 12
+        && data.sponsorLicenseNumber is string && data.sponsorLicenseNumber.size() > 0 && data.sponsorLicenseNumber.size() <= 100
+        && data.status in ['PENDING_REVIEW', 'APPROVED_PUBLISHED', 'REJECTED']
+        && data.submittedAt is string && data.submittedAt.size() <= 64
+        && (!('contactEmail' in data) || (data.contactEmail is string && data.contactEmail.size() <= 200))
+        && (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 500))
+        && (!('sponsorshipTypes' in data) || (data.sponsorshipTypes is list && data.sponsorshipTypes.size() <= 15))
+        && (!('featuredJobRequirements' in data) || (data.featuredJobRequirements is list && data.featuredJobRequirements.size() <= 20));
+    }
+
+    // Admins directory (managed outside client SDK)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // Private User Profiles
     match /userProfiles/{userId} {
-      allow read: if isOwner(userId);
-      allow write: if isOwner(userId);
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isOwner(userId) && isValidUserProfile(incoming());
+      allow update: if isValidId(userId) && isOwner(userId) && isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId;
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
     }
 
-    // Documents collection (document-level owner verification)
+    // Private Uploaded Documents
     match /documents/{documentId} {
-      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow get: if isValidId(documentId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(documentId) && isSignedIn() && isValidUserDocument(incoming()) &&
+        incoming().id == documentId;
+      allow update: if isValidId(documentId) && isSignedIn() && isValidUserDocument(incoming()) &&
+        existing().userId == request.auth.uid &&
+        incoming().userId == existing().userId &&
+        incoming().id == existing().id;
+      allow delete: if isValidId(documentId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
     }
 
-    // Escrow Contracts collection
-    match /escrowContracts/{contractId} {
-      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
-    }
-
-    // Settlement Checklists (keyed by userId)
+    // Private Settlement Checklists
     match /settlementChecklists/{userId} {
-      allow read: if isOwner(userId);
-      allow write: if isOwner(userId);
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isOwner(userId) && isValidSettlementChecklist(incoming());
+      allow update: if isValidId(userId) && isOwner(userId) && isValidSettlementChecklist(incoming()) &&
+        incoming().userId == existing().userId;
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
     }
 
-    // Expat Buddy Requests collection
-    match /expatBuddyRequests/{requestId} {
-      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
-    }
-
-    // Attorney Onboarding Applications & Profiles
+    // Partner Submissions: Attorney Applications (owner submits PENDING_REVIEW; only Reloka admin approves)
     match /attorneyApplications/{applicationId} {
-      // Allow reading approved profiles publicly, or allow applicants to read/update their own
-      allow read: if true;
-      allow create, update: if isAuthenticated();
-      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || request.auth.token.admin == true);
+      allow get: if isValidId(applicationId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(applicationId) && isSignedIn() && isValidAttorneyApplication(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'PENDING_REVIEW' &&
+        !('approvedAt' in incoming());
+      allow update: if isValidId(applicationId) && isSignedIn() && isValidAttorneyApplication(incoming()) && (
+        isAdmin() || (
+          existing().userId == request.auth.uid &&
+          existing().status == 'PENDING_REVIEW' &&
+          incoming().userId == existing().userId &&
+          incoming().status == 'PENDING_REVIEW' &&
+          incoming().submittedAt == existing().submittedAt &&
+          !incoming().diff(existing()).affectedKeys().hasAny(['status', 'approvedAt', 'adminNotes'])
+        )
+      );
+      allow delete: if isValidId(applicationId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
     }
 
-    // University Applications & Higher Education Profiles
+    // Partner Submissions: University Applications
     match /universityApplications/{applicationId} {
-      allow read: if true;
-      allow create, update: if isAuthenticated();
-      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || request.auth.token.admin == true);
+      allow get: if isValidId(applicationId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(applicationId) && isSignedIn() && isValidUniversityApplication(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'PENDING_REVIEW' &&
+        !('approvedAt' in incoming());
+      allow update: if isValidId(applicationId) && isSignedIn() && isValidUniversityApplication(incoming()) && (
+        isAdmin() || (
+          existing().userId == request.auth.uid &&
+          existing().status == 'PENDING_REVIEW' &&
+          incoming().userId == existing().userId &&
+          incoming().status == 'PENDING_REVIEW' &&
+          incoming().submittedAt == existing().submittedAt &&
+          !incoming().diff(existing()).affectedKeys().hasAny(['status', 'approvedAt', 'adminNotes'])
+        )
+      );
+      allow delete: if isValidId(applicationId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
     }
 
-    // Sponsoring Employer Applications & Job Postings
+    // Partner Submissions: Employer Applications
     match /employerApplications/{applicationId} {
-      allow read: if true;
-      allow create, update: if isAuthenticated();
-      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || request.auth.token.admin == true);
+      allow get: if isValidId(applicationId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(applicationId) && isSignedIn() && isValidEmployerApplication(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'PENDING_REVIEW' &&
+        !('approvedAt' in incoming());
+      allow update: if isValidId(applicationId) && isSignedIn() && isValidEmployerApplication(incoming()) && (
+        isAdmin() || (
+          existing().userId == request.auth.uid &&
+          existing().status == 'PENDING_REVIEW' &&
+          incoming().userId == existing().userId &&
+          incoming().status == 'PENDING_REVIEW' &&
+          incoming().submittedAt == existing().submittedAt &&
+          !incoming().diff(existing()).affectedKeys().hasAny(['status', 'approvedAt', 'adminNotes'])
+        )
+      );
+      allow delete: if isValidId(applicationId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // Coming later: locked collections disabled until regulated launch
+    match /escrowContracts/{contractId} {
+      allow read, write: if false;
+    }
+
+    match /expatBuddyRequests/{requestId} {
+      allow read, write: if false;
     }
   }
 }

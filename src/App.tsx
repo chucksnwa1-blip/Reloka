@@ -20,6 +20,8 @@ import { RoadmapAdminPage } from './components/RoadmapAdminPage';
 import { WalkthroughWidget } from './components/WalkthroughWidget';
 import { AttorneyOnboardingModal } from './components/AttorneyOnboardingModal';
 import { UnifiedPartnerModal } from './components/UnifiedPartnerModal';
+import { PrivacyPolicyPage, TermsOfUsePage } from './components/LegalPages';
+import { AccountDataModal } from './components/AccountDataModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { useAuth } from './AuthContext';
 import {
@@ -27,6 +29,9 @@ import {
   saveUserProfileToFirestore,
   getUserDocumentsFromFirestore,
   saveDocumentToFirestore,
+  deleteDocumentFromFirestore,
+  deleteAllUserDataFromFirestore,
+  DeletedUserDataSummary,
   saveAttorneyApplicationToFirestore,
   getAttorneyApplicationsFromFirestore,
   updateAttorneyApplicationStatusInFirestore,
@@ -71,7 +76,7 @@ import {
 } from './types';
 
 export default function App() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, deleteAccount } = useAuth();
   const [activeTab, setActiveTab] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -124,6 +129,7 @@ export default function App() {
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
   const [isAttorneyModalOpen, setIsAttorneyModalOpen] = useState(false);
   const [isPartnerModalOpen, setIsPartnerModalOpen] = useState(false);
+  const [isAccountDataModalOpen, setIsAccountDataModalOpen] = useState(false);
   const [partnerModalInitialTab, setPartnerModalInitialTab] = useState<'ATTORNEY' | 'UNIVERSITY' | 'EMPLOYER'>('UNIVERSITY');
   const [cachedThresholds, setCachedThresholds] = useState<Record<string, any> | undefined>(undefined);
 
@@ -163,18 +169,58 @@ export default function App() {
     [evaluatedPathways]
   );
 
-  // Load partner applications from Firestore after auth settles
+  // Load verified public partners from server (PII stripped) and user's own partner applications when signed in
+  useEffect(() => {
+    let active = true;
+    fetch('/api/partners/published')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        if (Array.isArray(data.universities) && data.universities.length > 0) {
+          setUniversitiesList((prev) => {
+            const existingIds = new Set(prev.map((u) => u.id));
+            const additions = data.universities.filter((u: UniversityInstitution) => !existingIds.has(u.id));
+            return [...additions, ...prev];
+          });
+        }
+        if (Array.isArray(data.employers) && data.employers.length > 0) {
+          setEmployersList((prev) => {
+            const existingIds = new Set(prev.map((e) => e.id));
+            const additions = data.employers.filter((e: SponsoringEmployer) => !existingIds.has(e.id));
+            return [...additions, ...prev];
+          });
+        }
+        if (Array.isArray(data.experts) && data.experts.length > 0) {
+          setExperts((prev) => {
+            const existingIds = new Set(prev.map((x) => x.id));
+            const additions = data.experts.filter((x: ImmigrationExpert) => !existingIds.has(x.id));
+            return [...additions, ...prev];
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => {
     if (authLoading) return;
+    if (!user) {
+      setAttorneyApplications([]);
+      setUniversityApplications([]);
+      setEmployerApplications([]);
+      return;
+    }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
     let active = true;
     async function loadApplications() {
       try {
         const [cloudAttorneys, cloudUnis, cloudEmps] = await Promise.all([
-          getAttorneyApplicationsFromFirestore(),
-          getUniversityApplicationsFromFirestore(),
-          getEmployerApplicationsFromFirestore()
+          getAttorneyApplicationsFromFirestore(user!.uid),
+          getUniversityApplicationsFromFirestore(user!.uid),
+          getEmployerApplicationsFromFirestore(user!.uid)
         ]);
         if (!active) return;
         if (cloudAttorneys?.length) setAttorneyApplications(cloudAttorneys);
@@ -186,7 +232,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [authLoading]);
+  }, [authLoading, user]);
 
   // Load user data from Firestore on sign-in
   useEffect(() => {
@@ -271,6 +317,45 @@ export default function App() {
         await saveDocumentToFirestore(user.uid, newDoc);
       } catch {}
     }
+  };
+
+  const handleDeleteDocument = async (docId: string) => {
+    setDocuments((prev) => prev.filter((d) => d.id !== docId));
+    if (user) {
+      try {
+        await deleteDocumentFromFirestore(docId);
+      } catch {}
+    }
+  };
+
+  const handleDeleteAccountAndData = async (): Promise<DeletedUserDataSummary> => {
+    let summary: DeletedUserDataSummary = {
+      profileDeleted: false,
+      documentsDeleted: 0,
+      checklistDeleted: false,
+      applicationsDeleted: 0,
+      otherDeleted: 0
+    };
+    if (user) {
+      summary = await deleteAllUserDataFromFirestore(user.uid);
+      await deleteAccount();
+    }
+    if (typeof window !== 'undefined') {
+      try {
+        const keysToRemove: string[] = [];
+        for (let i = 0; i < localStorage.length; i += 1) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith('reloka_')) keysToRemove.push(k);
+        }
+        keysToRemove.forEach((k) => localStorage.removeItem(k));
+      } catch {}
+    }
+    setUserProfile(DEFAULT_USER_PROFILE);
+    setDocuments([]);
+    setAttorneyApplications([]);
+    setUniversityApplications([]);
+    setEmployerApplications([]);
+    return summary;
   };
 
   const handleToggleDocumentCheck = async (docId: string) => {
@@ -452,6 +537,9 @@ export default function App() {
         onUpdateOriginCountry={handleUpdateOriginCountry}
         selectedCountryFilter={selectedCountryFilter}
         setSelectedCountryFilter={setSelectedCountryFilter}
+        onOpenAccountData={() => setIsAccountDataModalOpen(true)}
+        onOpenPrivacy={() => setActiveTab('privacy')}
+        onOpenTerms={() => setActiveTab('terms')}
       />
 
       <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pb-16 pt-4 sm:pt-6 min-h-[75vh]">
@@ -551,6 +639,7 @@ export default function App() {
                 userProfile={userProfile}
                 documents={documents}
                 onAddDocument={handleAddDocument}
+                onDeleteDocument={handleDeleteDocument}
                 onToggleCheck={handleToggleDocumentCheck}
                 onUpdateProfile={handleSaveProfile}
                 onNavigate={(tab) => {
@@ -612,6 +701,20 @@ export default function App() {
             )}
 
             {activeTab === 'contact' && <ContactPage />}
+
+            {activeTab === 'privacy' && (
+              <PrivacyPolicyPage
+                onBack={() => setActiveTab('home')}
+                onOpenOther={() => setActiveTab('terms')}
+              />
+            )}
+
+            {activeTab === 'terms' && (
+              <TermsOfUsePage
+                onBack={() => setActiveTab('home')}
+                onOpenOther={() => setActiveTab('privacy')}
+              />
+            )}
           </motion.div>
         </AnimatePresence>
       </main>
@@ -633,6 +736,7 @@ export default function App() {
         pendingEmployers={pendingEmployerApps}
         approvedEmployers={approvedEmployerApps}
         currentUserEmail={user?.email || userProfile.email}
+        currentUserId={user?.uid}
       />
 
       <AttorneyOnboardingModal
@@ -643,6 +747,7 @@ export default function App() {
         pendingApplications={pendingAttorneyApps}
         approvedApplications={approvedAttorneyApps}
         currentUserEmail={user?.email || userProfile.email}
+        currentUserId={user?.uid}
       />
 
       <OnboardingModal
@@ -650,6 +755,20 @@ export default function App() {
         onClose={() => setIsOnboardingOpen(false)}
         userProfile={userProfile}
         onSaveProfile={handleSaveProfile}
+      />
+
+      <AccountDataModal
+        isOpen={isAccountDataModalOpen}
+        onClose={() => setIsAccountDataModalOpen(false)}
+        userEmail={user?.email}
+        userId={user?.uid}
+        userProfile={userProfile}
+        documents={documents}
+        attorneyApplications={attorneyApplications}
+        universityApplications={universityApplications}
+        employerApplications={employerApplications}
+        onDeleteAccountAndData={handleDeleteAccountAndData}
+        onOpenPrivacy={() => setActiveTab('privacy')}
       />
 
       <WalkthroughWidget activeTab={activeTab} setActiveTab={setActiveTab} />
@@ -711,6 +830,26 @@ export default function App() {
                 className="min-h-[44px] text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-[#0f3d5e] cursor-pointer"
               >
                 Contact
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('privacy');
+                  if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="min-h-[44px] text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-[#0f3d5e] cursor-pointer"
+              >
+                Privacy Policy (Draft)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('terms');
+                  if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="min-h-[44px] text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-[#0f3d5e] cursor-pointer"
+              >
+                Terms of Use (Draft)
               </button>
               <button
                 type="button"

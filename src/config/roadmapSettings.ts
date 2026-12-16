@@ -175,3 +175,15 @@ export const ONLINE_PAYMENT_PROVIDERS: OnlinePaymentProviderSlot[] = [
     comingSoonMessage: 'UPI and card payment via Razorpay will connect here later.'
   }
 ];
+
+/**
+ * Central Operator & Legal Contact Settings
+ * Update email or operator name here so Privacy Policy, Terms, and support links stay in sync.
+ */
+export const LEGAL_CONTACT_SETTINGS = {
+  operatorName: 'Reloka',
+  contactEmail: 'chucksnwa1@gmail.com',
+  draftBannerText: 'DRAFT — needs review by a qualified lawyer before launch',
+  lastUpdated: '2026-12-15'
+};
+

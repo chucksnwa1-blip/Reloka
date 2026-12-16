@@ -13,13 +13,15 @@ import {
   X,
   ArrowRight,
   Compass,
-  ExternalLink
+  ExternalLink,
+  Trash2
 } from 'lucide-react';
 import { DocumentRecord, RelocationProfile, TargetCountry } from '../types';
 import { DossierExportModal } from './DossierExportModal';
 import { FX_RATE_AS_OF_DATE, formatApproxHomeCurrencyFromUSD, getOriginCountry } from '../data/originCountries';
 import { getPairOriginNotes, NO_SPECIAL_PAIR_RULES_MESSAGE } from '../data/pairOriginNotes';
 import { exportCompiledDocumentChecklistPDF } from '../utils/pdfExport';
+import { validateUploadFile } from '../utils/uploadValidation';
 import {
   STANDARD_DISCLAIMER,
   getCountryPoFThreshold,
@@ -32,6 +34,7 @@ interface DocumentHubProps {
   documents: DocumentRecord[];
   onAddDocument: (doc: DocumentRecord) => void;
   onToggleCheck?: (docId: string) => void;
+  onDeleteDocument?: (docId: string) => void;
   onUpdateProfile?: (updated: RelocationProfile) => void;
   onNavigate?: (tab: string) => void;
 }
@@ -95,6 +98,7 @@ export const DocumentHub: React.FC<DocumentHubProps> = ({
   documents,
   onAddDocument,
   onToggleCheck,
+  onDeleteDocument,
   onNavigate
 }) => {
   const [selectedTarget, setSelectedTarget] = useState<TargetCountry>('CAN');
@@ -103,6 +107,7 @@ export const DocumentHub: React.FC<DocumentHubProps> = ({
   const [newDocTitle, setNewDocTitle] = useState('');
   const [newDocCategory, setNewDocCategory] = useState<DocumentRecord['category']>('PASSPORT');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadConsentChecked, setUploadConsentChecked] = useState<boolean>(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [quickExportMessage, setQuickExportMessage] = useState<string | null>(null);
 
@@ -152,13 +157,49 @@ export const DocumentHub: React.FC<DocumentHubProps> = ({
   const hasEnoughMoney = userMoneyUSD >= statutoryMoneyInfo.approxUSDThreshold;
   const moneyDifferenceUSD = Math.abs(userMoneyUSD - statutoryMoneyInfo.approxUSDThreshold);
 
+  const handleFileSelected = (file: File | null) => {
+    setUploadError(null);
+    if (!file) {
+      setSelectedFile(null);
+      return;
+    }
+    const validation = validateUploadFile({
+      name: file.name,
+      type: file.type,
+      size: file.size
+    });
+    if (!validation.ok) {
+      setSelectedFile(null);
+      setUploadError(validation.error || 'Please pick a PDF, JPG, JPEG, or PNG file under 5 MB.');
+      return;
+    }
+    setSelectedFile(file);
+  };
+
   const handleFileUploadSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setUploadError(null);
 
+    if (!uploadConsentChecked) {
+      setUploadError('Please tick the privacy consent box before saving a document.');
+      return;
+    }
+
     if (!newDocTitle.trim() && !selectedFile) {
       setUploadError('Please choose a file or photo, or enter a document name.');
       return;
+    }
+
+    if (selectedFile) {
+      const validation = validateUploadFile({
+        name: selectedFile.name,
+        type: selectedFile.type,
+        size: selectedFile.size
+      });
+      if (!validation.ok) {
+        setUploadError(validation.error || 'Only PDF, JPG, JPEG, and PNG files up to 5 MB are allowed.');
+        return;
+      }
     }
 
     const fileName = selectedFile?.name || `${(newDocTitle || newDocCategory).toLowerCase().replace(/\s+/g, '_')}.pdf`;
@@ -446,61 +487,99 @@ export const DocumentHub: React.FC<DocumentHubProps> = ({
           </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {documents.map((doc) => {
-            const statusInfo = STATUS_DISPLAY[doc.status] || STATUS_DISPLAY.NEEDS_INFO;
-            return (
-              <div
-                key={doc.id}
-                className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-start gap-2.5">
-                      <FileText className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
-                      <div>
-                        <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
-                          {doc.title}
-                        </h3>
-                        <p className="text-sm text-slate-500 dark:text-slate-400">
-                          {doc.fileName || 'No file attached yet'} {doc.fileSize ? `• ${doc.fileSize}` : ''}
-                        </p>
+        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm text-slate-700 dark:text-slate-300">
+          Do not upload anything you are not comfortable storing. You can delete files at any time.
+        </div>
+
+        {documents.length === 0 ? (
+          <div className="p-8 text-center rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-dashed border-slate-300 dark:border-slate-700 space-y-3">
+            <FileText className="w-8 h-8 text-slate-400 mx-auto" />
+            <p className="text-base font-bold text-slate-800 dark:text-slate-200">
+              No documents added yet
+            </p>
+            <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto">
+              Add your passport, transcripts, bank statements, or work letters to track your checklist privately. Only you can see them.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowUploadModal(true)}
+              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm inline-flex items-center gap-2 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Document</span>
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {documents.map((doc) => {
+              const statusInfo = STATUS_DISPLAY[doc.status] || STATUS_DISPLAY.NEEDS_INFO;
+              return (
+                <div
+                  key={doc.id}
+                  className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2.5">
+                        <FileText className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                        <div>
+                          <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                            {doc.title}
+                          </h3>
+                          <p className="text-sm text-slate-500 dark:text-slate-400">
+                            {doc.fileName || 'No file attached yet'} {doc.fileSize ? `• ${doc.fileSize}` : ''}
+                          </p>
+                        </div>
                       </div>
+                      <span className={`px-2.5 py-1 rounded-full border text-xs font-bold shrink-0 ${statusInfo.classes}`}>
+                        {statusInfo.label}
+                      </span>
                     </div>
-                    <span className={`px-2.5 py-1 rounded-full border text-xs font-bold shrink-0 ${statusInfo.classes}`}>
-                      {statusInfo.label}
-                    </span>
+
+                    {doc.validationNotes && doc.validationNotes.length > 0 && (
+                      <p className="text-sm text-slate-600 dark:text-slate-300">
+                        {doc.validationNotes[0]}
+                      </p>
+                    )}
                   </div>
 
-                  {doc.validationNotes && doc.validationNotes.length > 0 && (
-                    <p className="text-sm text-slate-600 dark:text-slate-300">
-                      {doc.validationNotes[0]}
-                    </p>
-                  )}
-                </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {onToggleCheck && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleCheck(doc.id)}
+                        className={`min-h-[44px] flex-1 px-4 py-2 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+                          doc.userChecked || doc.status === 'CHECKED_BY_YOU'
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        <Check className="w-4 h-4" />
+                        <span>
+                          {doc.userChecked || doc.status === 'CHECKED_BY_YOU'
+                            ? 'Checked off by you'
+                            : 'Mark as ready'}
+                        </span>
+                      </button>
+                    )}
 
-                {onToggleCheck && (
-                  <button
-                    type="button"
-                    onClick={() => onToggleCheck(doc.id)}
-                    className={`min-h-[44px] w-full px-4 py-2 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors ${
-                      doc.userChecked || doc.status === 'CHECKED_BY_YOU'
-                        ? 'bg-emerald-600 text-white border-emerald-600'
-                        : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:bg-slate-100'
-                    }`}
-                  >
-                    <Check className="w-4 h-4" />
-                    <span>
-                      {doc.userChecked || doc.status === 'CHECKED_BY_YOU'
-                        ? 'Checked off by you'
-                        : 'Mark as ready'}
-                    </span>
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                    {onDeleteDocument && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteDocument(doc.id)}
+                        aria-label={`Delete ${doc.title}`}
+                        className="min-h-[44px] px-3.5 py-2 rounded-xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        <span>Delete</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* Link directly to the unified Step-by-Step Guide (no duplication) */}
@@ -590,20 +669,48 @@ export const DocumentHub: React.FC<DocumentHubProps> = ({
 
               <div className="space-y-2">
                 <span className="block text-sm font-bold text-slate-700 dark:text-slate-300">
-                  Take a photo or pick a file from your device
+                  Pick a PDF, JPG, JPEG, or PNG file (max 5 MB)
                 </span>
                 <label className="min-h-[56px] w-full px-4 py-3 rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-blue-500 flex items-center justify-center gap-2 text-base font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
                   <Camera className="w-5 h-5 text-blue-600" />
-                  <span>{selectedFile ? selectedFile.name : 'Choose Photo, Camera, or PDF'}</span>
+                  <span>{selectedFile ? selectedFile.name : 'Choose PDF, JPG, or PNG'}</span>
                   <input
                     type="file"
-                    accept="image/*,.pdf"
-                    capture="environment"
-                    onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                    onChange={(e) => handleFileSelected(e.target.files?.[0] || null)}
                     className="hidden"
                   />
                 </label>
+                <p className="text-xs text-slate-600 dark:text-slate-400">
+                  Do not upload anything you are not comfortable storing. You can delete files at any time.
+                </p>
               </div>
+
+              <label className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-300 cursor-pointer min-h-[44px]">
+                <input
+                  type="checkbox"
+                  checked={uploadConsentChecked}
+                  onChange={(e) => {
+                    setUploadConsentChecked(e.target.checked);
+                    if (e.target.checked) setUploadError(null);
+                  }}
+                  className="w-5 h-5 rounded mt-0.5 shrink-0"
+                />
+                <span>
+                  I agree to the{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowUploadModal(false);
+                      onNavigate?.('privacy');
+                    }}
+                    className="underline font-bold text-blue-700 dark:text-blue-400 cursor-pointer"
+                  >
+                    Privacy Policy
+                  </button>{' '}
+                  and understand my documents are stored securely and only visible to me.
+                </span>
+              </label>
 
               <div className="flex justify-end gap-2 pt-2">
                 <button

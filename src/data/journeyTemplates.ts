@@ -615,11 +615,11 @@ export function buildAll13JourneyRoutes(pathways: VisaPathway[]): JourneyRouteCo
           },
           step2Qualify: {
             whatItIs:
-              'Check both your 67 out of 100 eligibility score AND your separate CRS (Comprehensive Ranking System — Canada’s 1,200-point pool score).',
+              'Check both your 67 out of 100 eligibility score AND your separate CRS (Comprehensive Ranking System — Canada’s 1,270-point pool score under the 3 November 2026 rules).',
             whyItMatters: 'You must pass 67 out of 100 to enter the pool, then your CRS score decides if IRCC invites you.',
             whatToDo: [
               'Use Check Your Eligibility on Reloka to see your FSW (Federal Skilled Worker) 67/100 score and CRS score separately.',
-              'Confirmed rule change (3 November 2026): a Canadian job offer no longer needs an LMIA (Labour Market Impact Assessment — an approval document a Canadian employer used to get before hiring from abroad) to count toward Federal Skilled Worker eligibility or Express Entry points.',
+              'Confirmed rule change (3 November 2026): a Canadian job offer no longer needs an LMIA, and having an LMIA gives 0 extra points or priority. Points for high-wage Canadian work or high-wage job offers now sit under Labour Market Integration (50, 70, or 100 points for 1.3x, 1.5x, or 2x median wage tiers).',
               'Review recent Express Entry invitation cutoffs on canada.ca, or raise your CRS score with higher language results or French.'
             ],
             howLongItTakes: '1 day',

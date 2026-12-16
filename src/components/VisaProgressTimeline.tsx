@@ -39,6 +39,7 @@ import { buildAll13JourneyRoutes } from '../data/journeyTemplates';
 import { getPairOriginNotes, NO_SPECIAL_PAIR_RULES_MESSAGE } from '../data/pairOriginNotes';
 import { ScamWarningBox } from './ScamWarningBox';
 import { ListingVerificationBadge } from './ListingVerificationBadge';
+import { OFFICIAL_REGISTERS_BY_COUNTRY } from '../data/officialRegisters';
 import { STANDARD_DISCLAIMER } from '../utils/immigrationRulesEngine';
 import { JourneyStepIllustration } from './RelokaIllustrations';
 
@@ -160,6 +161,8 @@ export const VisaProgressTimeline: React.FC<VisaProgressTimelineProps> = ({
   const [quickAddTitle, setQuickAddTitle] = useState('');
   const [quickAddCategory, setQuickAddCategory] = useState<DocumentRecord['category']>('PASSPORT');
   const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const [quickAddConsent, setQuickAddConsent] = useState(false);
+  const [quickAddError, setQuickAddError] = useState<string | null>(null);
 
   useEffect(() => {
     setShowNeedHelp(false);
@@ -268,23 +271,73 @@ export const VisaProgressTimeline: React.FC<VisaProgressTimelineProps> = ({
     });
   }, [activeStep, documents, activeRoute.countryCode]);
 
+  const isListingStrictlyVerified = (
+    verification?: {
+      isVerified?: boolean;
+      verifiedDate?: string;
+      verificationSourceName?: string;
+      verificationSourceUrl?: string;
+      officialRegisterUrl?: string;
+      registerIdOrNumber?: string;
+    },
+    isSampleExample?: boolean
+  ) =>
+    Boolean(
+      !isSampleExample &&
+        verification?.isVerified &&
+        verification?.verifiedDate &&
+        verification?.verificationSourceName &&
+        verification?.verificationSourceUrl &&
+        (verification?.officialRegisterUrl || verification?.verificationSourceUrl) &&
+        verification?.registerIdOrNumber
+    );
+
   const filteredUniversities = useMemo(
-    () => universities.filter((u) => u.country === activeRoute.countryCode).slice(0, 4),
+    () =>
+      universities
+        .filter(
+          (u) =>
+            u.country === activeRoute.countryCode &&
+            isListingStrictlyVerified(u.verification, u.isSampleExample)
+        )
+        .slice(0, 4),
     [universities, activeRoute.countryCode]
   );
 
   const filteredEmployers = useMemo(
-    () => employers.filter((e) => e.country === activeRoute.countryCode).slice(0, 4),
+    () =>
+      employers
+        .filter(
+          (e) =>
+            e.country === activeRoute.countryCode &&
+            isListingStrictlyVerified(e.verification, e.isSampleExample)
+        )
+        .slice(0, 4),
     [employers, activeRoute.countryCode]
   );
 
   const filteredExperts = useMemo(
-    () => experts.filter((ex) => ex.countryFocus.includes(activeRoute.countryCode)).slice(0, 4),
+    () =>
+      experts
+        .filter(
+          (ex) =>
+            ex.countryFocus.includes(activeRoute.countryCode) &&
+            isListingStrictlyVerified(ex.verification, ex.isSampleExample)
+        )
+        .slice(0, 4),
     [experts, activeRoute.countryCode]
   );
 
+  const activeCountryRegisters =
+    OFFICIAL_REGISTERS_BY_COUNTRY[activeRoute.countryCode] || OFFICIAL_REGISTERS_BY_COUNTRY.CAN;
+
   const handleQuickAddDoc = (e: React.FormEvent) => {
     e.preventDefault();
+    setQuickAddError(null);
+    if (!quickAddConsent) {
+      setQuickAddError('Please tick the privacy consent box first.');
+      return;
+    }
     if (!quickAddTitle.trim() || !onAddDocument) return;
     onAddDocument({
       id: `doc_${Date.now()}`,
@@ -690,32 +743,64 @@ export const VisaProgressTimeline: React.FC<VisaProgressTimelineProps> = ({
           </ul>
 
           {showQuickAdd && onAddDocument && (
-            <form onSubmit={handleQuickAddDoc} className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <input
-                type="text"
-                required
-                value={quickAddTitle}
-                onChange={(e) => setQuickAddTitle(e.target.value)}
-                placeholder="Document name (e.g. Police Certificate)"
-                className="min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 text-sm"
-              />
-              <select
-                value={quickAddCategory}
-                onChange={(e) => setQuickAddCategory(e.target.value as DocumentRecord['category'])}
-                className="min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 text-sm"
-              >
-                <option value="PASSPORT">Passport</option>
-                <option value="TRANSCRIPT">Degree / Transcript</option>
-                <option value="CREDENTIAL_EVALUATION">Certificate Check</option>
-                <option value="BANK_STATEMENT">Bank Statement</option>
-                <option value="EMPLOYMENT_LETTER">Job Offer / Work Letter</option>
-              </select>
-              <button
-                type="submit"
-                className="min-h-[44px] px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold cursor-pointer"
-              >
-                Save to My Documents
-              </button>
+            <form onSubmit={handleQuickAddDoc} className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-3">
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                Do not upload anything you are not comfortable storing. You can delete files at any time.
+              </p>
+              {quickAddError && (
+                <p className="text-xs sm:text-sm font-bold text-rose-700 dark:text-rose-300">
+                  {quickAddError}
+                </p>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <input
+                  type="text"
+                  required
+                  value={quickAddTitle}
+                  onChange={(e) => setQuickAddTitle(e.target.value)}
+                  placeholder="Document name (e.g. Police Certificate)"
+                  className="min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 text-base"
+                />
+                <select
+                  value={quickAddCategory}
+                  onChange={(e) => setQuickAddCategory(e.target.value as DocumentRecord['category'])}
+                  className="min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 text-base"
+                >
+                  <option value="PASSPORT">Passport</option>
+                  <option value="TRANSCRIPT">Degree / Transcript</option>
+                  <option value="CREDENTIAL_EVALUATION">Certificate Check</option>
+                  <option value="BANK_STATEMENT">Bank Statement</option>
+                  <option value="EMPLOYMENT_LETTER">Job Offer / Work Letter</option>
+                </select>
+                <button
+                  type="submit"
+                  className="min-h-[44px] px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold cursor-pointer"
+                >
+                  Save to My Documents
+                </button>
+              </div>
+              <label className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300 cursor-pointer min-h-[44px] pt-1">
+                <input
+                  type="checkbox"
+                  checked={quickAddConsent}
+                  onChange={(e) => {
+                    setQuickAddConsent(e.target.checked);
+                    setQuickAddError(null);
+                  }}
+                  className="w-5 h-5 rounded mt-0.5 shrink-0"
+                />
+                <span>
+                  I agree to the{' '}
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab?.('privacy')}
+                    className="underline font-bold text-blue-700 dark:text-blue-400 cursor-pointer"
+                  >
+                    Privacy Policy
+                  </button>{' '}
+                  and understand my documents are stored securely and only visible to me.
+                </span>
+              </label>
             </form>
           )}
 
@@ -853,72 +938,89 @@ export const VisaProgressTimeline: React.FC<VisaProgressTimelineProps> = ({
           </div>
         )}
 
-        {/* CONNECTED EXISTING SCHOOLS (Shown at study-related steps, filtered to country) */}
-        {activeStep.connectSchools && filteredUniversities.length > 0 && (
+        {/* CONNECTED VERIFIED SCHOOLS (Shown at study-related steps, filtered to country) */}
+        {activeStep.connectSchools && (
           <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                 <GraduationCap className="w-5 h-5 text-blue-700 dark:text-blue-400" />
-                <span>Schools in {activeRoute.countryName} (Sample Directory)</span>
+                <span>Approved Schools in {activeRoute.countryName}</span>
               </h3>
               {onNavigateTab && (
                 <button
                   type="button"
                   onClick={() => onNavigateTab('directory')}
-                  className="min-h-[40px] px-3 text-sm font-bold text-blue-700 dark:text-blue-400 underline cursor-pointer"
+                  className="min-h-[44px] px-3 text-sm font-bold text-blue-700 dark:text-blue-400 underline cursor-pointer"
                 >
-                  Browse all schools
+                  Open official registers
                 </button>
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {filteredUniversities.map((uni) => (
-                <div
-                  key={uni.id}
-                  className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2.5"
-                >
-                  <div>
-                    <h4 className="text-base font-extrabold text-slate-900 dark:text-white">
-                      {uni.name}
-                    </h4>
-                    <p className="text-sm text-slate-600 dark:text-slate-400">
-                      {uni.city} • Approx. tuition: {uni.tuitionFeeRangeUSD}
-                    </p>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                      Intakes: {uni.intakeMonths.join(', ')}
-                    </p>
-                  </div>
+            {filteredUniversities.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {filteredUniversities.map((uni) => (
+                  <div
+                    key={uni.id}
+                    className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2.5"
+                  >
+                    <div>
+                      <h4 className="text-base font-extrabold text-slate-900 dark:text-white">
+                        {uni.name}
+                      </h4>
+                      <p className="text-sm text-slate-600 dark:text-slate-400">
+                        {uni.city} • Approx. tuition: {uni.tuitionFeeRangeUSD}
+                      </p>
+                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                        Intakes: {uni.intakeMonths.join(', ')}
+                      </p>
+                    </div>
 
-                  <ListingVerificationBadge
-                    itemType="SCHOOL"
-                    itemId={uni.id}
-                    itemName={uni.name}
-                    countryCode={activeRoute.countryCode}
-                    verification={uni.verification}
-                    directWebsiteUrl={uni.officialWebsiteUrl}
-                  />
-                </div>
-              ))}
-            </div>
+                    <ListingVerificationBadge
+                      itemType="SCHOOL"
+                      itemId={uni.id}
+                      itemName={uni.name}
+                      countryCode={activeRoute.countryCode}
+                      verification={uni.verification}
+                      directWebsiteUrl={uni.officialWebsiteUrl}
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-sm text-slate-700 dark:text-slate-300 space-y-2">
+                <p>
+                  Check approved schools directly on the official government register for {activeRoute.countryName}:
+                </p>
+                <a
+                  href={activeCountryRegisters.schoolRegisterUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-bold text-blue-700 dark:text-blue-400 underline min-h-[44px]"
+                >
+                  <span>{activeCountryRegisters.schoolRegisterName}</span>
+                  <ExternalLink className="w-4 h-4 shrink-0" />
+                </a>
+              </div>
+            )}
           </div>
         )}
 
-        {/* CONNECTED EXISTING JOB OFFERS (Shown ONLY on job-offer routes at Step 3) */}
+        {/* CONNECTED VERIFIED JOB OFFERS (Shown ONLY on job-offer routes at Step 3) */}
         {activeStep.connectJobOffers && (
           <div className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                 <Briefcase className="w-5 h-5 text-teal-700 dark:text-teal-400" />
-                <span>Sample Sponsoring Employers in {activeRoute.countryName}</span>
+                <span>Sponsoring Employers in {activeRoute.countryName}</span>
               </h3>
               {onNavigateTab && (
                 <button
                   type="button"
                   onClick={() => onNavigateTab('directory')}
-                  className="min-h-[40px] px-3 text-sm font-bold text-blue-700 dark:text-blue-400 underline cursor-pointer"
+                  className="min-h-[44px] px-3 text-sm font-bold text-blue-700 dark:text-blue-400 underline cursor-pointer"
                 >
-                  View all employers
+                  Open official registers
                 </button>
               )}
             </div>
@@ -954,9 +1056,20 @@ export const VisaProgressTimeline: React.FC<VisaProgressTimelineProps> = ({
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-slate-600 dark:text-slate-400">
-                Check the official employer sponsor list on the government website for {activeRoute.countryName}.
-              </p>
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-sm text-slate-700 dark:text-slate-300 space-y-2">
+                <p>
+                  Check licensed sponsor employers directly on the official government register for {activeRoute.countryName}:
+                </p>
+                <a
+                  href={activeCountryRegisters.employerRegisterUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-bold text-blue-700 dark:text-blue-400 underline min-h-[44px]"
+                >
+                  <span>{activeCountryRegisters.employerRegisterName}</span>
+                  <ExternalLink className="w-4 h-4 shrink-0" />
+                </a>
+              </div>
             )}
           </div>
         )}

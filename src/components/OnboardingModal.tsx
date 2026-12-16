@@ -343,7 +343,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setFormData({ ...formData, hasJobOffer: false })}
+                onClick={() => setFormData({ ...formData, hasJobOffer: false, jobOfferWageTier: 'UNCONFIRMED' })}
                 className={`min-h-[48px] px-4 py-3 rounded-xl border text-base font-bold cursor-pointer transition-colors ${
                   formData.hasJobOffer === false
                     ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-800 dark:text-blue-200 border-blue-400'
@@ -353,6 +353,34 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 No job offer yet
               </button>
             </div>
+
+            {formData.hasJobOffer && (
+              <div className="mt-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1.5">
+                <label htmlFor="profile-wage-tier" className="block text-sm font-bold text-slate-800 dark:text-slate-200">
+                  If this is a Canadian job offer, does the pay meet IRCC wage tiers? (Optional)
+                </label>
+                <select
+                  id="profile-wage-tier"
+                  value={formData.jobOfferWageTier || 'UNCONFIRMED'}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      jobOfferWageTier: e.target.value as RelocationProfile['jobOfferWageTier']
+                    })
+                  }
+                  className="w-full min-h-[44px] px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-base text-slate-900 dark:text-white"
+                >
+                  <option value="UNCONFIRMED">Not confirmed yet (0 job offer CRS points)</option>
+                  <option value="BELOW_1_3X">Below 1.3x median wage (0 pts)</option>
+                  <option value="TIER_1_3X">At least 1.3x median wage (50 pts)</option>
+                  <option value="TIER_1_5X">At least 1.5x median wage (70 pts)</option>
+                  <option value="TIER_2X">At least 2.0x median wage (100 pts)</option>
+                </select>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  From 3 November 2026, LMIA gives 0 extra points; only confirmed wage tiers add CRS points.
+                </p>
+              </div>
+            )}
           </div>
         </div>
       )
